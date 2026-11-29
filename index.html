@@ -481,7 +481,7 @@ const PTS={tab:[2,0],voit:[-1,0],stat:[1,0],totem:[-3,0],cat:[-2,0]}; // [normal
 const PERSOS=[
   {pid:'fanto',value:10,name:'Fantofesse',short:'Fantofesse',power:'Tous révèlent leurs Totems en main.',quote:'Sur ce tableau, je vois ma famille. Et le soleil.'},
   {pid:'peintre',value:4,name:'Micasso',short:'Micasso',power:'Pioche 1 carte chez un joueur, rends-en 1.',quote:'Je suis moi.'},
-  {pid:'joanne',value:8,name:'Joanne',short:'Joanne',power:'Prends 1 carte dans une collection adverse.',quote:'Camion.'},
+  {pid:'joanne',value:8,name:'Joanne',short:'Joanne',power:'Prends 1 Statuette ou 1 Personnage dans une collection adverse.',quote:'Camion.'},
   {pid:'darlene',value:7,name:'Darlène',short:'Darlène',power:'Échange 1 carte de ta main avec le Montage.',quote:'Vous auriez une place pour une voiture à six roues ?'},
   {pid:'agent',value:6,name:'L’agent du port',short:'L’agent du port',power:'Défausse 1 Catamaran de ta collection.',quote:'Vous voulez voir mon totem magique ?'},
   {pid:'rodrigo',value:5,name:'Rodrigo',short:'Rodrigo',power:'Les Statuettes de ce pli vont dans ta collection.',quote:'Mes statuettes ! Mon restaurant !'},
@@ -492,7 +492,7 @@ const SPECIALS=[
   {sid:'babounia',short:'La Babounia',name:'Hôtel La Babounia',effect:'Prends 1 carte du Montage et pose-la dans ta collection.'},
   {sid:'transition',short:'Transition',name:'Transition',effect:'Personne ne gagne ce pli : tout est défaussé.'},
   {sid:'camion',short:'Camion !',name:'Camion !',effect:'Tous crient « Camion ! » : le dernier la prend.'},
-  {sid:'doublage',short:'Mauvais doublage',name:'Mauvais doublage',effect:'Tu attribues ce pli au joueur de ton choix.'}
+  {sid:'doublage',short:'Mauvais doublage',name:'Mauvais doublage',effect:'Tu attribues ce pli à un autre joueur de ton choix.'}
 ];
 const isType=t=>c=>c.kind==='num'&&c.type===t;
 const isT=isType('tab'),isS=isType('stat'),isC=isType('cat'),isV=isType('voit'),isTotem=isType('totem'),isPerso=isType('perso');
@@ -723,7 +723,7 @@ const ART={
 /* =========================================================
    CARTES
    ========================================================= */
-const RULES={joSwap:false,dubNoSelf:false,colorTrump:true,noTrump:true,totemVal:13,dealTotems:false};
+const RULES={joSwap:false,joFilter:c=>isS(c)||isPerso(c),dubNoSelf:true,colorTrump:true,noTrump:true,totemVal:13,dealTotems:false};
 const isTrump=c=>RULES.noTrump?false:RULES.colorTrump?(!!G&&c.color===G.trump):c.color==='A';
 const TC=()=>RULES.colorTrump?(G&&G.trump):'A';
 function makeDeck(){
@@ -1255,7 +1255,7 @@ async function babouniaSwap(p,who='Hôtel La Babounia'){
 async function dubChoose(p,cards){
   const pl=P(p);
   if(pl.human){
-    return await askFor(p,'Mauvais doublage','À qui attribues-tu ce pli ?',G.players.map(q=>({label:q.i===p?'Moi':q.name,value:q.i})),cards.length?`<div class="cards">${cards.map(c=>cardHTML(c,{mini:true})).join('')}</div>`:'');
+    return await askFor(p,'Mauvais doublage','À qui attribues-tu ce pli ? (pas à toi)',G.players.filter(q=>q.i!==p).map(q=>({label:q.name,value:q.i})),cards.length?`<div class="cards">${cards.map(c=>cardHTML(c,{mini:true})).join('')}</div>`:'');
   }
   return brain(p).dub(p,cards);
 }
@@ -1396,18 +1396,18 @@ async function winPower(we,won){
   }
   if(pid==='joanne'){
     const opts=[];
-    for(const q of G.players) if(q.i!==p) for(const c of q.piles) opts.push({q:q.i,c});
-    if(!opts.length){log('Joanne fouille les collections… elles sont vides.','link');}
+    for(const q of G.players) if(q.i!==p) for(const c of q.piles) if(RULES.joFilter(c)) opts.push({q:q.i,c});
+    if(!opts.length){log('Joanne fouille les collections… ni Statuette ni Personnage à prendre.','link');}
     else{
       let pick;
       if(pl.human){
-        const target=await askFor(p,'Joanne','Dans la collection de qui veux-tu te servir ?',G.players.filter(q=>q.i!==p&&q.piles.length).map(q=>({label:`${q.name} (${q.piles.length} cartes)`,value:q.i})));
-        const c=await pickFor(p,'Joanne',`Quelle carte prends-tu dans la collection de ${nm(target)} ?`,P(target).piles,false);
+        const target=await askFor(p,'Joanne','Dans la collection de qui veux-tu te servir ?',G.players.filter(q=>q.i!==p&&q.piles.some(RULES.joFilter)).map(q=>({label:`${q.name} (${q.piles.filter(RULES.joFilter).length} à prendre)`,value:q.i})));
+        const c=await pickFor(p,'Joanne',`Quelle Statuette ou quel Personnage prends-tu dans la collection de ${nm(target)} ?`,P(target).piles.filter(RULES.joFilter),false);
         pick={q:target,c};
       }else{
         pick=brain(p).steal(p);
       }
-      if(!pick||!pick.c||(RULES.joSwap&&!pick.give)){log('Joanne : pas d’échange.','link');render();return;}
+      if(!pick||!pick.c||(RULES.joSwap&&!pick.give)){log('Joanne ne prend rien.','link');render();return;}
       if(pick.give){pl.piles.splice(pl.piles.indexOf(pick.give),1);P(pick.q).piles.push(pick.give);}
       P(pick.q).piles.splice(P(pick.q).piles.indexOf(pick.c),1);pl.piles.push(pick.c);
       log(`Joanne : ${pl.name} confisque ${cardName(pick.c)} dans la collection de ${nm(pick.q)}.`,'link');
@@ -2088,7 +2088,7 @@ function tutoSteps(){
      <li>Garde tes Totems pour rafler le pli qui complète ta Scène.</li>
      <li>Les Tableaux rapportent le plus mais ne gagnent presque jamais : glisse-les dans un pli que tu es sûr de remporter.</li>
      <li>Pose tes Catamarans quand un autre va forcément remporter le pli.</li>
-     <li>Le Mauvais doublage t'offre le pli à attribuer : refile-le à qui en souffrira le plus.</li></ul>
+     <li>Le Mauvais doublage te fait attribuer le pli à un autre joueur : refile-le à qui en souffrira le plus.</li></ul>
      <p>Moteur… Action !</p>`}
   ];
 }
