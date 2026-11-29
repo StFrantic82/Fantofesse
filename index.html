@@ -498,16 +498,16 @@ const isType=t=>c=>c.kind==='num'&&c.type===t;
 const isT=isType('tab'),isS=isType('stat'),isC=isType('cat'),isV=isType('voit'),isTotem=isType('totem'),isPerso=isType('perso');
 const pidIs=p=>c=>c.pid===p;
 const SCENES=[
-  {sid:'parking',pts:8,name:'Enfin garée !',reqs:[{l:'Darlène',f:pidIs('darlene')},{l:'la 6-roues de Marrakech',f:c=>isV(c)&&c.named},{l:'2 autres Voitures',f:c=>isV(c)&&!c.named,n:2}]},
-  {sid:'casse',pts:13,name:'Le casse du siècle',reqs:[{l:'Fantofesse',f:pidIs('fanto')},{l:'Rodrigo',f:pidIs('rodrigo')},{l:'la statuette préférée',f:c=>isS(c)&&c.named}]},
-  {sid:'totem',pts:6,name:'Tu veux voir le totem magique ?',reqs:[{l:'l’agent du port',f:pidIs('agent')},{l:'1 Totem magique',f:isTotem},{l:'Darlène ou Joanne',f:c=>c.pid==='darlene'||c.pid==='joanne'}]},
-  {sid:'affaire',pts:9,name:'Affaire classée',reqs:[{l:'le flic infiltré',f:pidIs('flic')},{l:'Fantofesse',f:pidIs('fanto')},{l:'1 Catamaran',f:c=>isC(c)&&!c.named}]},
-  {sid:'diner',pts:10,name:'Dîner chez Rodrigo',reqs:[{l:'Rodrigo',f:pidIs('rodrigo')},{l:'sa copine',f:pidIs('copine')},{l:'3 Statuettes',f:isS,n:3}]},
-  {sid:'telephone',pts:15,name:'Le coup de téléphone',reqs:[{l:'Joanne',f:pidIs('joanne')},{l:'Rodrigo',f:pidIs('rodrigo')},{l:'la 6-roues de Marrakech',f:c=>isV(c)&&c.named}]},
-  {sid:'portrait',pts:7,name:'Sur ce tableau, je vois ma famille',reqs:[{l:'Fantofesse',f:pidIs('fanto')},{l:'Micasso',f:pidIs('peintre')},{l:'2 Tableaux',f:isT,n:2}]},
-  {sid:'soeurs',pts:14,name:'2 sœurs à La Babounia',reqs:[{l:'Darlène',f:pidIs('darlene')},{l:'Joanne',f:pidIs('joanne')},{l:'Hôtel La Babounia',f:c=>c.sid==='babounia'}]},
-  {sid:'vernissage',pts:12,name:'Le vernissage',reqs:[{l:'Micasso',f:pidIs('peintre')},{l:'la copine',f:pidIs('copine')},{l:'le tableau flamand',f:c=>isT(c)&&c.named}]},
-  {sid:'controle',pts:11,name:'Contrôle au port',reqs:[{l:'l’agent du port',f:pidIs('agent')},{l:'le flic infiltré',f:pidIs('flic')},{l:'le catamaran géant',f:c=>isC(c)&&c.named}]}
+  {sid:'parking',pts:5,name:'Enfin garée !',reqs:[{l:'Darlène',f:pidIs('darlene')},{l:'la 6-roues de Marrakech',f:c=>isV(c)&&c.named},{l:'2 autres Voitures',f:c=>isV(c)&&!c.named,n:2}]},
+  {sid:'casse',pts:10,name:'Le casse du siècle',reqs:[{l:'Fantofesse',f:pidIs('fanto')},{l:'Rodrigo',f:pidIs('rodrigo')},{l:'la statuette préférée',f:c=>isS(c)&&c.named}]},
+  {sid:'totem',pts:3,name:'Tu veux voir le totem magique ?',reqs:[{l:'l’agent du port',f:pidIs('agent')},{l:'1 Totem magique',f:isTotem},{l:'Darlène ou Joanne',f:c=>c.pid==='darlene'||c.pid==='joanne'}]},
+  {sid:'affaire',pts:6,name:'Affaire classée',reqs:[{l:'le flic infiltré',f:pidIs('flic')},{l:'Fantofesse',f:pidIs('fanto')},{l:'1 Catamaran',f:c=>isC(c)&&!c.named}]},
+  {sid:'diner',pts:7,name:'Dîner chez Rodrigo',reqs:[{l:'Rodrigo',f:pidIs('rodrigo')},{l:'sa copine',f:pidIs('copine')},{l:'3 Statuettes',f:isS,n:3}]},
+  {sid:'telephone',pts:12,name:'Le coup de téléphone',reqs:[{l:'Joanne',f:pidIs('joanne')},{l:'Rodrigo',f:pidIs('rodrigo')},{l:'la 6-roues de Marrakech',f:c=>isV(c)&&c.named}]},
+  {sid:'portrait',pts:4,name:'Sur ce tableau, je vois ma famille',reqs:[{l:'Fantofesse',f:pidIs('fanto')},{l:'Micasso',f:pidIs('peintre')},{l:'2 Tableaux',f:isT,n:2}]},
+  {sid:'soeurs',pts:11,name:'2 sœurs à La Babounia',reqs:[{l:'Darlène',f:pidIs('darlene')},{l:'Joanne',f:pidIs('joanne')},{l:'Hôtel La Babounia',f:c=>c.sid==='babounia'}]},
+  {sid:'vernissage',pts:9,name:'Le vernissage',reqs:[{l:'Micasso',f:pidIs('peintre')},{l:'la copine',f:pidIs('copine')},{l:'le tableau flamand',f:c=>isT(c)&&c.named}]},
+  {sid:'controle',pts:8,name:'Contrôle au port',reqs:[{l:'l’agent du port',f:pidIs('agent')},{l:'le flic infiltré',f:pidIs('flic')},{l:'le catamaran géant',f:c=>isC(c)&&c.named}]}
 ];
 const SCENE_PTS=15;
 const GOAL=69;
@@ -2077,7 +2077,7 @@ function tutoSteps(){
      <p>Attention au <b>Camion !</b> : quand il tombe, tout le monde crie « Camion ! » et le dernier le récupère (−3).</p>`},
    {t:'Les Scènes cultes',h:`<p>Des tuiles Scène culte sont révélées en début de partie (une de plus que le nombre de joueurs), puis une nouvelle à chaque manche. Elles s'affichent à droite de l'écran.</p>
      <div class="scene" style="max-width:420px;margin:8px auto">${(()=>{const reqs=sc.reqs.map(r=>{const m=d.filter(r.f);return m.length===1?`<span class="rq uniq" style="--rc:${COLORS[m[0].color].bg2};--rt:${m[0].color==='J'?'#3a2400':'#fff'}"><b class="rqn">${m[0].value}</b> ${r.l}</span>`:`<span class="rq">${r.l}</span>`;}).join(' ');return `<span class="sright">${starInl(sc.pts)}</span><span class="sicon inl">${SICON[sc.sid]}</span><b>${sc.name}</b><div class="req">${reqs}</div>`;})()}</div>
-     <p>Dès qu'une collection réunit toutes les cartes d'une Scène, <b>clap de fin</b> : la manche s'arrête net, son auteur empoche le bonus (de 6 à 15 PV), puis tout le monde compte sa collection.</p>`},
+     <p>Dès qu'une collection réunit toutes les cartes d'une Scène, <b>clap de fin</b> : la manche s'arrête net, son auteur empoche le bonus (de 3 à 12 PV), puis tout le monde compte sa collection.</p>`},
    {t:'Une manche',h:`<ol>
      <li><b>Distribution :</b> 16 cartes à 3 joueurs, 12 à 4, 10 à 5. Le reste forme le <b>Montage</b>, face cachée.</li>
      <li><b>Vente par correspondance :</b> chacun passe 3 cartes à son voisin.</li>
