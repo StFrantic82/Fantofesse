@@ -464,9 +464,9 @@ const TYPES={
   perso:{name:'Personnage',plural:'Personnages',sign:0,chip:'#6a1fb0',t:'#fff'}
 };
 // Disposition des 10 cartes d'une couleur (nombres 1 à 10), décalée de 2 crans par couleur
-// Même disposition dans chaque couleur : 1 spéciale, 2-3 Statuettes, 4 objet spécial, 5 Perso, 6-7 Tableaux, 8 Perso, 9-10 Voitures, 11-12 Catamarans, 13 Totem
+// Même disposition dans chaque couleur : 1 spéciale, 2-3 Tableaux, 4 objet spécial, 5 Perso, 6-7 Statuettes, 8 Perso, 9-10 Voitures, 11-12 Catamarans, 13 Totem
 const NAMED_POS={J:4,G:4,B:4,R:4};
-const OBJ_ORDER=['stat','stat','tab','tab','voit','voit','cat','cat'];
+const OBJ_ORDER=['tab','tab','stat','stat','voit','voit','cat','cat'];
 // Personnages (p:) et spéciales (s:) placés dans chaque couleur ; les objets remplissent les autres numéros, dans l'ordre
 const EXTRAS={
   J:{1:'s:transition',5:'p:joanne',8:'p:fanto'},
@@ -477,7 +477,7 @@ const EXTRAS={
 // Cartes nommées uniques (couleur + valeur)
 const NAMED_BY={J:{type:'tab',name:'Le tableau flamand'},G:{type:'stat',name:'La statuette préférée de Rodrigo'},B:{type:'cat',name:'Le catamaran géant'},R:{type:'voit',name:'La 6-roues de Marrakech'}}; // la 2e carte de ce type dans la couleur
 const NAMED_FX={'Le tableau flamand':'Collection : {*1} par Tableau.','La statuette préférée de Rodrigo':'Collection : {*1} par Statuette.','Le catamaran géant':'Collection : {*1} par Catamaran.','La 6-roues de Marrakech':'Collection : {*1} par Voiture.'};
-const PTS={tab:[3,0],voit:[-1,0],stat:[1,0],totem:[0,0],cat:[-3,0]}; // [normal, nommée]
+const PTS={tab:[2,0],voit:[-1,0],stat:[1,0],totem:[-3,0],cat:[-2,0]}; // [normal, nommée]
 const PERSOS=[
   {pid:'fanto',value:10,name:'Fantofesse',short:'Fantofesse',power:'Tous révèlent leurs Totems en main.',quote:'Sur ce tableau, je vois ma famille. Et le soleil.'},
   {pid:'peintre',value:4,name:'Micasso',short:'Micasso',power:'Pioche 1 carte chez un joueur, rends-en 1.',quote:'Je suis moi.'},
@@ -1664,7 +1664,7 @@ function rulesHTML(){
   <p>Jeu de plis et de collection, à obligation de fournir. Les cartes que tu remportes sont posées <b>face visible devant toi</b> : c'est ta collection.</p>
   <h3>Le paquet : 52 cartes</h3><ul>
   <li><b>4 couleurs</b> (jaune, vert, bleu, rouge) de 13 cartes numérotées 1 à 13. Pas d'atout.</li>
-  <li>Chaque couleur : 1 carte spéciale (1), 2 Statuettes (2-3), 1 objet spécial (4), 1 Personnage (5), 2 Tableaux (6-7), 1 Personnage (8), 2 Voitures (9-10), 2 Catamarans (11-12), 1 Totem magique (13).</li>
+  <li>Chaque couleur : 1 carte spéciale (1), 2 Tableaux (2-3), 1 objet spécial (4), 1 Personnage (5), 2 Statuettes (6-7), 1 Personnage (8), 2 Voitures (9-10), 2 Catamarans (11-12), 1 Totem magique (13).</li>
 </ul>
   <h3>Un pli</h3><ul>
   <li>Tu dois fournir la couleur demandée. Si tu ne l'as pas, défausse la carte de ton choix : elle ne peut pas gagner le pli.</li>
@@ -1673,7 +1673,7 @@ function rulesHTML(){
   <li>Chaque manche : 16 cartes chacun à 3 joueurs, 12 à 4, 10 à 5 ; le reste part face cachée au Montage (scénario troué). Puis 3 cartes passées au voisin.</li></ul>
   <h3>Les cartes spéciales</h3><ul>${makeDeck().filter(c=>c.kind==='special').map(c=>`<li><b>${c.name}</b> : ${c.effect}</li>`).join('')}</ul>
   <h3>Points de victoire</h3><ul>
-  <li>Tableaux +3 · Statuettes +1 · Totems magiques 0 · Voitures −1 · Catamarans −3.</li>
+  <li>Tableaux +2 · Statuettes +1 · Voitures −1 · Catamarans −2 · Totems magiques −3.</li>
   <li>Objets spéciaux : 0 PV, mais chacun rapporte 1 PV par carte de sa famille dans ta collection (lui compris).</li>
   <li>Camion ! −3, Personnages et autres spéciales 0.</li>
 </ul>
@@ -2000,7 +2000,7 @@ function printDoc(){
     <table><tr><th></th>${'<th class="nm"></th>'.repeat(5)}</tr>
     ${[1,2,3,4,5].map(m=>`<tr><th>Manche ${m}</th>${'<td></td>'.repeat(5)}</tr>`).join('')}
     <tr class="tot"><th>Total</th>${'<td></td>'.repeat(5)}</tr></table>
-    <p>Collection : Tableau +3 · Statuette +1 · Totem 0 · Voiture −1 · Catamaran −3 · Camion −3 · objet spécial +1 par carte de sa famille. Scène culte : bonus de la tuile, en plus de la collection.</p></div>`;
+    <p>Collection : Tableau +2 · Statuette +1 · Voiture −1 · Catamaran −2 · Totem −3 · Camion −3 · objet spécial +1 par carte de sa famille. Scène culte : bonus de la tuile, en plus de la collection.</p></div>`;
   const scorePage=`<section class="sheet doc">${pad}<div class="cut"></div>${pad}</section>`;
   /* règles */
   const rules=rulesHTML().replace(/<div class="btns">[\s\S]*$/,'</div>').replace('<h2>Les règles</h2>','<h2>La règle du jeu</h2>');
@@ -2059,8 +2059,8 @@ function tutoSteps(){
      <p>Chaque pli que tu remportes est posé <b>face visible devant toi</b> : c'est ta <b>collection</b>. À la fin de la manche, elle rapporte (ou coûte) des points de victoire, les PV.</p>
      <p>On joue autant de manches qu'il y a de joueurs. Le plus haut total gagne.</p>`},
    {t:"Les objets : plus c'est fort, plus ça coûte",h:`<p>Le paquet a 4 couleurs (jaune, vert, bleu, rouge) numérotées de 1 à 13. Dans chaque couleur, les objets sont toujours aux mêmes numéros :</p>
-     ${row([stat,tab,voit,cat])}
-     <p><b>Statuettes</b> (2-3) +1 · <b>Tableaux</b> (6-7) +3 · <b>Voitures</b> (9-10) −1 · <b>Catamarans</b> (11-12) −3.</p>
+     ${row([tab,stat,voit,cat])}
+     <p><b>Tableaux</b> (2-3) +2 · <b>Statuettes</b> (6-7) +1 · <b>Voitures</b> (9-10) −1 · <b>Catamarans</b> (11-12) −2.</p>
      <p>Les grosses cartes gagnent les plis… mais elles plombent ta collection. Tout le sel du jeu est là !</p>`},
    {t:'Les objets spéciaux',h:`<p>Le 4 de chaque couleur est un <b>objet spécial</b>. Il vaut 1 PV par carte de sa famille dans ta collection, lui compris.</p>
      ${row(d.filter(c=>c.named))}
@@ -2068,7 +2068,7 @@ function tutoSteps(){
    {t:'Jouer un pli',h:`<p>Le premier joueur pose une carte. Chacun à son tour <b>doit fournir</b> la couleur demandée.</p>
      <p>Si tu n'as pas la couleur, tu défausses ce que tu veux, mais ta carte ne peut pas gagner. Il n'y a <b>pas d'atout</b> : la plus forte carte de la couleur demandée remporte le pli.</p>
      ${row(d.filter(isTotem).slice(0,2))}
-     <p>Le <b>Totem magique</b> est le 13 de chaque couleur : la carte la plus forte, à 0 PV. Idéal pour prendre la main… ou le pli qu'il te faut.</p>`},
+     <p>Le <b>Totem magique</b> est le 13 de chaque couleur : la carte la plus forte, mais elle coûte −3 PV. À jouer pour le pli qu'il te faut vraiment.</p>`},
    {t:'Les Personnages',h:`<p>Chaque couleur a 2 Personnages, tous à 0 PV. Leur effet s'applique <b>dès qu'on les pose</b>.</p>
      ${row([f(c=>c.pid==='darlene'),f(c=>c.pid==='joanne'),f(c=>c.pid==='fanto'),f(c=>c.pid==='rodrigo')])}
      <p>Ceux en <b>5</b> ont un effet fort ; ceux en <b>8</b> un effet léger. Les icônes rondes sur l'image indiquent les Scènes cultes auxquelles la carte sert.</p>`},
@@ -2086,7 +2086,7 @@ function tutoSteps(){
      <p>Ta collection et celles des autres sont toujours visibles : surveille qui est « à 1 carte » d'une Scène !</p>`},
    {t:'Quelques conseils',h:`<ul>
      <li>Garde tes Totems pour rafler le pli qui complète ta Scène.</li>
-     <li>Les Tableaux rapportent gros mais ne gagnent pas souvent : glisse-les dans un pli que tu es sûr de remporter.</li>
+     <li>Les Tableaux rapportent le plus mais ne gagnent presque jamais : glisse-les dans un pli que tu es sûr de remporter.</li>
      <li>Pose tes Catamarans quand un autre va forcément remporter le pli.</li>
      <li>Le Mauvais doublage t'offre le pli à attribuer : refile-le à qui en souffrira le plus.</li></ul>
      <p>Moteur… Action !</p>`}
