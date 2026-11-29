@@ -464,9 +464,9 @@ const TYPES={
   perso:{name:'Personnage',plural:'Personnages',sign:0,chip:'#6a1fb0',t:'#fff'}
 };
 // Disposition des 10 cartes d'une couleur (nombres 1 à 10), décalée de 2 crans par couleur
-// Même disposition dans chaque couleur : 1-2 Tableaux, 3-4 Voitures, 5-6 Statuettes, 7-8 Totems, 9-10 Catamarans
+// Même disposition dans chaque couleur : 1 spéciale, 2-3 Statuettes, 4 objet spécial, 5 Perso, 6-7 Tableaux, 8 Perso, 9-10 Voitures, 11-12 Catamarans, 13 Totem
 const NAMED_POS={J:4,G:4,B:4,R:4};
-const OBJ_ORDER=['tab','tab','stat','stat','voit','voit','cat','cat'];
+const OBJ_ORDER=['stat','stat','tab','tab','voit','voit','cat','cat'];
 // Personnages (p:) et spéciales (s:) placés dans chaque couleur ; les objets remplissent les autres numéros, dans l'ordre
 const EXTRAS={
   J:{1:'s:transition',5:'p:joanne',8:'p:fanto'},
@@ -723,6 +723,9 @@ const ART={
 /* =========================================================
    CARTES
    ========================================================= */
+const RULES={joSwap:false,dubNoSelf:false,colorTrump:true,noTrump:true,totemVal:13,dealTotems:false};
+const isTrump=c=>RULES.noTrump?false:RULES.colorTrump?(!!G&&c.color===G.trump):c.color==='A';
+const TC=()=>RULES.colorTrump?(G&&G.trump):'A';
 function makeDeck(){
   const d=[];let i=0;
   SUIT_COLORS.forEach(col=>{
@@ -736,8 +739,9 @@ function makeDeck(){
       const type=objs[o++];
       d.push({id:'c'+(i++),kind:'num',color:col,value:n,type,named:false,name:null});
     }
+    if(RULES.colorTrump) d.push({id:'c'+(i++),kind:'num',color:col,value:RULES.totemVal,type:'totem',named:false,name:null});
   });
-  for(let v=1;v<=4;v++) d.push({id:'c'+(i++),kind:'num',color:'A',value:v,type:'totem',named:false,name:null});
+  if(!RULES.colorTrump) for(let v=1;v<=4;v++) d.push({id:'c'+(i++),kind:'num',color:'A',value:v,type:'totem',named:false,name:null});
   return d;
 }
 function pts(c){
@@ -858,14 +862,14 @@ function legalCards(p,trick=G.trick){
   const hand=P(p).hand;
   if(trick.length===0){
     if(G.trumpBroken) return hand;
-    const plain=hand.filter(c=>c.color!=='A');
+    const plain=hand.filter(c=>!isTrump(c));
     return plain.length?plain:hand;
   }
   const led=ledColorOf(trick);
   if(!led) return hand;
   const follow=hand.filter(c=>c.color===led);
   if(follow.length) return follow;
-  const trumps=hand.filter(c=>c.color==='A');
+  const trumps=hand.filter(isTrump);
   return trumps.length?trumps:hand;
 }
 function resolveTrick(trick,doublage){
@@ -877,8 +881,8 @@ function resolveTrick(trick,doublage){
   if(winner===undefined){
     let best=null;
     const led=ledColorOf(trick);
-    const trump=cards.some(c=>c.alive&&c.card.color==='A');
-    const col=trump?'A':led;
+    const trump=cards.some(c=>c.alive&&isTrump(c.card));
+    const col=trump?TC():led;
     for(const c of cards) if(c.alive&&c.card.color===col&&(!best||(doublage?c.val<best.val:c.val>best.val))) best=c;
     if(best){winner=best.p;winEntry=best;}else{winner=trick[0].p;winEntry=null;}
   }
@@ -892,9 +896,8 @@ function resolveTrick(trick,doublage){
    IA (v2) : comptage de cartes, estimation des plis, Scènes
    ========================================================= */
 const AIS={};
-const RULES={joNoPerso:false,dubNoSelf:false};
 const brain=p=>AIS[P(p).ai||'v2']||AIS.v2;
-const FULL=makeDeck();
+let FULL=makeDeck();
 const W={ /* poids réglables */
   sceneBonus:3, oppScene:0.75, pUniq:0.3, pTwo:0.4, pMany:0.5, ownHeld:0.6, oppHeld:0.35,
   liabCat:1.3, liabCat12:1.6, liabVoit:0.35, trumpKeep:0.12, noise:0.2,
@@ -906,6 +909,7 @@ function aiCtx(p){
   const taken=new Set();
   for(const q of G.players) for(const c of q.piles) taken.add(c.id);
   for(const c of (G.discard||[])) taken.add(c.id);
+  if(RULES.colorTrump&&G.trumpCard&&G.montage.includes(G.trumpCard)) taken.add(G.trumpCard.id);
   const mine=new Set(P(p).hand.map(c=>c.id));
   const inTrick=new Set(G.trick.map(e=>e.card.id));
   const unseen=FULL.filter(c=>!taken.has(c.id)&&!mine.has(c.id)&&!inTrick.has(c.id));
@@ -963,17 +967,18 @@ function pBeat(q,w,led,ctx,rich){
   const U=Math.max(ctx.unseen.length,h);const f=Math.min(1,h/U);
   const kv=G.voids&&G.voids[q]||{};
   const L=ctx.unseen.filter(c=>c.color===led).length;
-  const pVoid=led==='A'?0:(kv[led]?1:Math.pow(1-f,L));
-  const shown=G.totemsShown;
-  const trumpsQ=shown?pl.hand.filter(c=>c.color==='A'):null;
+  const A=TC();
+  const pVoid=led===A?0:(kv[led]?1:Math.pow(1-f,L));
+  const shown=G.totemsShown&&!RULES.colorTrump;
+  const trumpsQ=shown?pl.hand.filter(isTrump):null;
   const hasT=min=>{
     if(shown) return trumpsQ.some(c=>c.value>min)?1:0;
     if(kv.noTrump) return 0;
-    const T=ctx.unseen.filter(c=>c.color==='A'&&c.value>min).length;
+    const T=ctx.unseen.filter(c=>c.color===A&&c.value>min).length;
     return 1-Math.pow(1-f,T);
   };
-  if(w.color==='A'){
-    if(led==='A') return hasT(w.value)*0.6;
+  if(w.color===A){
+    if(led===A) return hasT(w.value)*0.6;
     return pVoid*hasT(w.value)*0.75;
   }
   const H=ctx.unseen.filter(c=>c.color===led&&c.value>w.value).length;
@@ -981,17 +986,26 @@ function pBeat(q,w,led,ctx,rich){
   const pHigher=kv[led]?0:(1-Math.pow(1-f,H))*pf;
   return Math.min(1,pHigher+pVoid*hasT(0));
 }
+function bestSteal(p,ctx){
+  const me=P(p);let best=null;const b0=baseEV(p,ctx);
+  const oppLoss=(q,rest)=>ctx.lam(q.i)*(collScore(q.piles)-collScore(rest))+W.oppScene*(baseEV(q.i,ctx)-sceneEV(q.i,rest,ctx));
+  for(const q of G.players) if(q.i!==p) for(const x of q.piles){
+    if(RULES.joFilter&&!RULES.joFilter(x)) continue;
+    if(!RULES.joSwap){
+      const u=valFor(p,[x],ctx)+oppLoss(q,q.piles.filter(y=>y!==x));
+      if(!best||u>best.u) best={u,q:q.i,c:x};
+    }else for(const g of me.piles){
+      const mine=me.piles.filter(y=>y!==g).concat([x]);const theirs=q.piles.filter(y=>y!==x).concat([g]);
+      const u=collScore(mine)-ctx.cs[p]+sceneEV(p,mine,ctx)-b0+oppLoss(q,theirs);
+      if(!best||u>best.u) best={u,q:q.i,c:x,give:g};
+    }
+  }
+  if(RULES.joSwap&&best&&best.u<0) return {u:0,none:true};
+  return best;
+}
 function powerValue2(p,c,ctx,rem){
   const me=P(p);
-  if(c.pid==='joanne'){
-    let m=null;
-    for(const q of G.players) if(q.i!==p) for(const x of q.piles){
-      if(RULES.joNoPerso&&isPerso(x)) continue;
-      const rest=q.piles.filter(y=>y!==x);
-      const loss=ctx.lam(q.i)*(collScore(q.piles)-collScore(rest))+W.oppScene*(baseEV(q.i,ctx)-sceneEV(q.i,rest,ctx));
-      const u=valFor(p,[x],ctx)+loss;if(m===null||u>m)m=u;}
-    return m===null?0:m;
-  }
+  if(c.pid==='joanne'){const b=bestSteal(p,ctx);return b?b.u:0;}
   if(c.pid==='agent'){
     const cats=me.piles.filter(isC);if(!cats.length) return 0;
     let m=-1e9;const b=baseEV(p,ctx);
@@ -1019,7 +1033,7 @@ function evalMove2(p,c,ctx,remList){
   }
   if(F.transition!==null&&F.transition!==undefined){
     const cp=pts(c);
-    return liab(c)+(cp>0?0.15*cp:0)-(c.color==='A'?1.5+0.2*c.value:0)-(c.sid==='doublage'?2:c.sid==='babounia'?1.5:0)+power+noise;
+    return liab(c)+(cp>0?0.15*cp:0)-(isTrump(c)?(RULES.colorTrump?0.5:1.5+0.2*c.value):0)-(c.sid==='doublage'?2:c.sid==='babounia'?1.5:0)+power+noise;
   }
   /* Mauvais doublage */
   if(c.sid==='doublage'){
@@ -1042,7 +1056,7 @@ function evalMove2(p,c,ctx,remList){
     if(!rem) u=outcomeU(entries,p,ctx);
     else{
       let pW=1;for(const q of remList)pW*=1-pBeat(q,w,led,ctx,tot>=2);
-      const contrib=(w.color==='A'?W.cTrump:w.value>=11?W.cHigh:w.value>=9?W.cMid:W.cLow)*rem;
+      const contrib=((isTrump(w)&&(led!==TC()||!RULES.colorTrump))?W.cTrump:w.value>=11?W.cHigh:w.value>=9?W.cMid:W.cLow)*rem;
       u=pW*(outcomeU(entries,p,ctx)+contrib)+(1-pW)*(avgRem()+liab(c));
     }
   }else{
@@ -1055,14 +1069,15 @@ function evalMove2(p,c,ctx,remList){
     }
     u+=liab(c);
   }
-  if(c.color==='A') u-=W.trumpKeep*c.value;
+  if(isTrump(c)) u-=RULES.colorTrump?0.03*c.value:W.trumpKeep*c.value;
   if(c.sid==='babounia') u+=G.montage.length?Math.min(2.4,1+0.35*G.montage.length):0;
   if(c.sid==='camion') u+=0.1;
   return u+power+noise;
 }
 function keepVal(c,hand){
   let v;
-  if(c.color==='A') v=W.kTrump+0.2*c.value;
+  if(RULES.colorTrump&&c.type==='totem') v=RULES.totemVal>=13?2.5:0.3;
+  else if(c.color==='A') v=W.kTrump+0.2*c.value;
   else if(c.kind==='special') v=({doublage:2.4,babounia:1.6,transition:1.4,camion:0.2})[c.sid];
   else if(isPerso(c)) v=({joanne:2,agent:1,darlene:0.6,peintre:0.4})[c.pid]||0.5;
   else if(isC(c)) v=W.kCat-(c.value>=12?0.6:0);
@@ -1070,7 +1085,8 @@ function keepVal(c,hand){
   else if(c.named) v=0.7;
   else if(isT(c)) v=0.6;
   else v=0.3;
-  if(hand&&c.color!=='A'){const k=hand.filter(x=>x.color===c.color).length;if(k<=2&&v<1.2) v-=W.kVoid;}
+  if(RULES.colorTrump&&isTrump(c)) v+=0.9;
+  if(hand&&!isTrump(c)){const k=hand.filter(x=>x.color===c.color).length;if(k<=2&&v<1.2) v-=W.kVoid;}
   return v;
 }
 AIS.v2={
@@ -1097,15 +1113,7 @@ AIS.v2={
     for(const q of G.players){if(RULES.dubNoSelf&&q.i===p) continue;const u=outcomeU(entries,q.i,ctx)+(q.i===p?0.01:0);if(u>bu){bu=u;best=q.i;}}
     return best;
   },
-  steal(p){
-    const ctx=aiCtx(p);let pick=null,bu=-1e9;
-    for(const q of G.players) if(q.i!==p) for(const x of q.piles){
-      if(RULES.joNoPerso&&isPerso(x)) continue;
-      const rest=q.piles.filter(y=>y!==x);
-      const u=valFor(p,[x],ctx)+ctx.lam(q.i)*(collScore(q.piles)-collScore(rest))+W.oppScene*(baseEV(q.i,ctx)-sceneEV(q.i,rest,ctx));
-      if(u>bu){bu=u;pick={q:q.i,c:x};}}
-    return pick;
-  },
+  steal(p){const b=bestSteal(p,aiCtx(p));return b&&!b.none?{q:b.q,c:b.c,give:b.give}:null;},
   agent(p,cats){
     const ctx=aiCtx(p);const me=P(p);let best=cats[0],bu=-1e9;
     for(const x of cats){const rest=me.piles.filter(y=>y!==x);const u=collScore(rest)+sceneEV(p,rest,ctx);if(u>bu){bu=u;best=x;}}
@@ -1134,8 +1142,17 @@ async function playManche(){
   G.montage=[];G.discard=[];G.pending=[];G.trick=[];G.sceneWin=null;G.trumpBroken=false;G.totemsShown=false;G.voids={};
   if(G.manche>0&&G.sceneDeck.length){const nx=G.sceneDeck.shift();G.active.push(nx);log(`Nouvelle Scène culte révélée : « ${nx.name} ».`,'scn');}
   const per=({3:16,4:12,5:10})[G.n]||Math.floor(deck.length/G.n);
-  for(const p of G.players){p.hand=deck.splice(0,per);p.piles=[];p.bonus=0;p.blind=false;p.blindNext=false;sortHand(p.hand);}
+  const gotT={};
+  if(RULES.dealTotems&&!RULES.colorTrump){
+    const tots=deck.filter(c=>c.color==='A').sort((a,b)=>b.value-a.value);
+    for(const t of tots) deck.splice(deck.indexOf(t),1);
+    const ord=shuffle(G.players.map(p=>p.i)).sort((a,b)=>P(a).total-P(b).total);
+    ord.forEach((i,k)=>{if(tots[k])gotT[i]=tots[k];});
+    deck.push(...tots.slice(ord.length));
+  }
+  for(const p of G.players){p.hand=deck.splice(0,per-(gotT[p.i]?1:0));if(gotT[p.i])p.hand.push(gotT[p.i]);p.piles=[];p.bonus=0;p.blind=false;p.blindNext=false;sortHand(p.hand);}
   G.montage.push(...deck);
+  G.trump=null;if(RULES.colorTrump&&!RULES.noTrump&&G.montage.length){G.trumpCard=G.montage[0];G.trump=G.trumpCard.color;log(`Carte révélée du Montage : ${cardName(G.trumpCard)}. L'atout de la manche est ${COLORS[G.trump].name}.`,'sys');}
   log(`— Manche ${G.manche+1}/${G.nManches} — Scénario troué : ${G.montage.length} cartes coupées au montage.`,'sys');
   render();
   await passPhase();alive();
@@ -1187,8 +1204,8 @@ async function playTrick(){
     pl.blind=false;
     pl.hand=pl.hand.filter(c=>c!==card);
     const entry={p,card};
-    if(G.trick.length){const led0=ledColorOf(G.trick);if(led0&&card.color!==led0){const kv=G.voids[p]||(G.voids[p]={});kv[led0]=true;if(card.color!=='A')kv.noTrump=true;}}
-    G.trick.push(entry);if(entry.card.color==='A')G.trumpBroken=true;
+    if(G.trick.length){const led0=ledColorOf(G.trick);if(led0&&card.color!==led0){const kv=G.voids[p]||(G.voids[p]={});kv[led0]=true;if(!isTrump(card))kv.noTrump=true;}}
+    G.trick.push(entry);if(isTrump(entry.card))G.trumpBroken=true;
     log(`${pl.name} joue ${cardName(card)}.`,pl.human?'me':'');
     if(!pl.human&&isPerso(card)&&Math.random()<0.45) log(`${card.name} : « ${card.quote} »`);
     else if(!pl.human&&Math.random()<0.18) log(`${pl.name} : ${CHATTER[rand(CHATTER.length)]}`);
@@ -1368,7 +1385,7 @@ async function winPower(we,won){
     else{log(`La copine de Rodrigo : ${you(p)?'tu regardes':pl.name+' regarde'} ${top.length} carte${top.length>1?'s':''} du Montage.`,'link');
       if(pl.human) await infoFor(p,'La copine de Rodrigo','Voici 2 cartes du Montage :',top);}
   }
-  if(pid==='fanto'){G.totemsShown=true;const t=G.players.map(q=>`${you(q.i)?'toi':q.name} : ${q.hand.filter(c=>c.color==='A').map(c=>c.value).join(', ')||'aucun'}`).join(' · ');log(`Fantofesse : tout le monde révèle ses Totems magiques (${t}).`,'link');}
+  if(pid==='fanto'){G.totemsShown=true;const t=G.players.map(q=>`${you(q.i)?'toi':q.name} : ${q.hand.filter(isTotem).map(c=>COLORS[c.color].name.toLowerCase()).join(', ')||'aucun'}`).join(' · ');log(`Fantofesse : tout le monde révèle ses Totems magiques (${t}).`,'link');}
   if(pid==='peintre'){
     const opts=G.players.filter(q=>q.i!==p&&q.hand.length);
     if(!opts.length) log('Micasso : personne n\'a de cartes en main.','link');
@@ -1390,6 +1407,8 @@ async function winPower(we,won){
       }else{
         pick=brain(p).steal(p);
       }
+      if(!pick||!pick.c||(RULES.joSwap&&!pick.give)){log('Joanne : pas d’échange.','link');render();return;}
+      if(pick.give){pl.piles.splice(pl.piles.indexOf(pick.give),1);P(pick.q).piles.push(pick.give);}
       P(pick.q).piles.splice(P(pick.q).piles.indexOf(pick.c),1);pl.piles.push(pick.c);
       log(`Joanne : ${pl.name} confisque ${cardName(pick.c)} dans la collection de ${nm(pick.q)}.`,'link');
     }
@@ -1527,7 +1546,7 @@ function collLabel(c){
   if(c.pid) return c.short;
   if(c.kind==='special') return c.name;
   if(c.named) return SHORT_NAMED[c.type];
-  return c.color==='A'?'Totem':TYPES[c.type].name.replace(' à 6 roues','');
+  return isTotem(c)?'Totem':TYPES[c.type].name.replace(' à 6 roues','');
 }
 function collChip(c){
   const C=COLORS[c.color];const dark=c.color==='J'||c.color==='G';
@@ -1535,7 +1554,7 @@ function collChip(c){
 }
 function collHTML(p){
   const piles=P(p).piles;if(!piles.length) return '<span class="chip n">collection vide</span>';
-  const rank=c=>c.pid?50:c.kind==='special'?60:c.color==='A'?70:({tab:10,stat:20,voit:30,cat:40})[c.type]+(c.named?0:1);
+  const rank=c=>c.pid?50:c.kind==='special'?60:isTotem(c)?70:({tab:10,stat:20,voit:30,cat:40})[c.type]+(c.named?0:1);
   const sorted=piles.slice().sort((a,b)=>rank(a)-rank(b)||a.value-b.value);
   const groups=[];const byKey={};
   for(const c of sorted){const k=collLabel(c);if(!byKey[k]){byKey[k]=[];groups.push(byKey[k]);}byKey[k].push(c);}
@@ -1551,7 +1570,7 @@ function render(){
   $('#opps').innerHTML=G.players.filter(p=>p.i!==ME).map(p=>{const th=threatOf(p.i);return `<div class="opp${G.turn===p.i?' turn':''}">
     <div class="nm">${p.name}${G.leader===p.i&&!G.trick.length?'<span class="tag">entame</span>':''}${p.blindNext||p.blind?'<span class="tag">endormi·e</span>':''}</div>
     <div class="st">Score ${p.total} · ${p.hand.length} carte${p.hand.length>1?'s':''} en main</div>
-    <div class="backs">${'<i></i>'.repeat(p.hand.length)}</div>${G.totemsShown&&p.hand.some(c=>c.color==='A')?`<div class="coll">${p.hand.filter(c=>c.color==='A').map(c=>collChip(c)).join('')}<span class="rv">en main</span></div>`:''}
+    <div class="backs">${'<i></i>'.repeat(p.hand.length)}</div>${G.totemsShown&&p.hand.some(isTotem)?`<div class="coll">${p.hand.filter(isTotem).map(c=>collChip(c)).join('')}<span class="rv">en main</span></div>`:''}
     <div class="coll">${collHTML(p.i)}</div>${th?`<div class="threat">à 1 carte de « ${th.name} »</div>`:''}</div>`;}).join('');
   const res=G.res;
   $('#trick').innerHTML=G.trick.map((e,k)=>{
@@ -1613,7 +1632,7 @@ function renderLog(){
 /* =========================================================
    GALERIE + RÈGLES
    ========================================================= */
-const GTABS=[['all','Toutes'],['J','Jaune'],['G','Vert'],['B','Bleu'],['R','Rouge'],['A','Totems magiques'],['perso','Personnages'],['special','Spéciales']];
+const GTABS=[['all','Toutes'],['J','Jaune'],['G','Vert'],['B','Bleu'],['R','Rouge'],['totem','Totems magiques'],['perso','Personnages'],['special','Spéciales']];
 const LINKS_OF={fanto:'3, 4, 5, 6, 7',john:'2, 4, 5',flic:'2, 3',darlene:'8, 9, 11',agent:'11',rodrigo:'1, 7, 8',copine:'1, 4, 6',joanne:'9, 10'};
 function cardCaption(c){
   const sc=SCENES.filter(s=>s.reqs.some(r=>r.f(c))).map(s=>s.name);
@@ -1625,7 +1644,7 @@ function cardCaption(c){
 }
 function galleryBody(tab){
   const deck=makeDeck();
-  const groups=[['J','Jaune',c=>c.color==='J'],['G','Vert',c=>c.color==='G'],['B','Bleu',c=>c.color==='B'],['R','Rouge',c=>c.color==='R'],['A','Totems magiques (atouts)',c=>c.color==='A'],['perso','Personnages',c=>isPerso(c)],['special','Cartes spéciales',c=>c.kind==='special']].filter(g=>tab==='all'?['J','G','B','R','A'].includes(g[0]):g[0]===tab);
+  const groups=[['J','Jaune',c=>c.color==='J'],['G','Vert',c=>c.color==='G'],['B','Bleu',c=>c.color==='B'],['R','Rouge',c=>c.color==='R'],['totem','Totems magiques',c=>isTotem(c)],['perso','Personnages',c=>isPerso(c)],['special','Cartes spéciales',c=>c.kind==='special']].filter(g=>tab==='all'?['J','G','B','R'].includes(g[0]):g[0]===tab);
   return groups.filter(g=>tab==='all'||g[0]===tab).map(g=>{
     const cs=deck.filter(g[2]);
     return `<div class="gsec">${g[1]} (${cs.length})</div>`+cs.map(c=>`<div class="gcell">${cardHTML(c)}<div class="cap">${cardCaption(c)}</div></div>`).join('');
@@ -1644,14 +1663,12 @@ function rulesHTML(){
   return `<div class="rules"><h2>Les règles</h2>
   <p>Jeu de plis et de collection, à obligation de fournir. Les cartes que tu remportes sont posées <b>face visible devant toi</b> : c'est ta collection.</p>
   <h3>Le paquet : 52 cartes</h3><ul>
-  <li><b>4 couleurs</b> (jaune, vert, bleu, rouge) de 12 cartes numérotées 1 à 12.</li>
-  <li>Chaque couleur : 1 carte spéciale (1), 2 Tableaux (2-3), 1 objet spécial (4), 1 Personnage (5), 2 Statuettes (6-7), 1 Personnage (8), 2 Voitures (9-10), 2 Catamarans (11-12).</li>
-  <li><b>4 Totems magiques</b> numérotés 1 à 4 : ce sont les <b>atouts</b>.</li>
+  <li><b>4 couleurs</b> (jaune, vert, bleu, rouge) de 13 cartes numérotées 1 à 13. Pas d'atout.</li>
+  <li>Chaque couleur : 1 carte spéciale (1), 2 Statuettes (2-3), 1 objet spécial (4), 1 Personnage (5), 2 Tableaux (6-7), 1 Personnage (8), 2 Voitures (9-10), 2 Catamarans (11-12), 1 Totem magique (13).</li>
 </ul>
   <h3>Un pli</h3><ul>
-  <li>On ne peut pas entamer avec un Totem magique tant qu'aucun Totem n'a été joué dans la manche (sauf si tu n'as plus que ça).</li>
-  <li>Tu dois fournir la couleur demandée. Si tu ne l'as pas, tu dois couper avec un Totem magique. Sans Totem, défausse la carte de ton choix.</li>
-  <li>Le plus fort Totem magique gagne le pli. Sans Totem, c'est la plus forte carte de la couleur demandée.</li>
+  <li>Tu dois fournir la couleur demandée. Si tu ne l'as pas, défausse la carte de ton choix : elle ne peut pas gagner le pli.</li>
+  <li>La plus forte carte de la couleur demandée gagne le pli. Le Totem magique (13) est la plus forte carte de sa couleur.</li>
   <li>Les Personnages et les cartes spéciales déclenchent leur effet quand on les pose.</li>
   <li>Chaque manche : 16 cartes chacun à 3 joueurs, 12 à 4, 10 à 5 ; le reste part face cachée au Montage (scénario troué). Puis 3 cartes passées au voisin.</li></ul>
   <h3>Les cartes spéciales</h3><ul>${makeDeck().filter(c=>c.kind==='special').map(c=>`<li><b>${c.name}</b> : ${c.effect}</li>`).join('')}</ul>
@@ -1793,7 +1810,7 @@ function snapshot(s){
     sceneWin:G.sceneWin?{p:G.sceneWin.p,sid:G.sceneWin.sc.sid}:null,
     logs:G.logs.slice(-80),
     players:G.players.map(p=>({i:p.i,name:p.name,human:p.human,total:p.total,bonus:p.bonus,piles:p.piles,blind:p.blind,blindNext:p.blindNext,
-      hand:p.i===s?p.hand:p.hand.map((c,k)=>G.totemsShown&&c.color==='A'?c:{id:'h'+k,hidden:1})}))};
+      hand:p.i===s?p.hand:p.hand.map((c,k)=>G.totemsShown&&isTotem(c)?c:{id:'h'+k,hidden:1})}))};
 }
 /* routage des décisions */
 async function moveFor(i,cards){
@@ -2041,17 +2058,17 @@ function tutoSteps(){
    {t:'Bienvenue sur le tournage !',h:`<p><b>Fantofesse !</b> est un jeu de plis et de collection pour 3 à 5 joueurs, tiré du nanar <i>2 sœurs à en (bip)er</i>.</p>
      <p>Chaque pli que tu remportes est posé <b>face visible devant toi</b> : c'est ta <b>collection</b>. À la fin de la manche, elle rapporte (ou coûte) des points de victoire, les PV.</p>
      <p>On joue autant de manches qu'il y a de joueurs. Le plus haut total gagne.</p>`},
-   {t:"Les objets : plus c'est fort, plus ça coûte",h:`<p>Le paquet a 4 couleurs (jaune, vert, bleu, rouge) numérotées de 1 à 12. Dans chaque couleur, les objets sont rangés par valeur :</p>
-     ${row([tab,stat,voit,cat])}
-     <p><b>Tableaux</b> (2-3) +3 · <b>Statuettes</b> (6-7) +1 · <b>Voitures</b> (9-10) −1 · <b>Catamarans</b> (11-12) −3.</p>
+   {t:"Les objets : plus c'est fort, plus ça coûte",h:`<p>Le paquet a 4 couleurs (jaune, vert, bleu, rouge) numérotées de 1 à 13. Dans chaque couleur, les objets sont toujours aux mêmes numéros :</p>
+     ${row([stat,tab,voit,cat])}
+     <p><b>Statuettes</b> (2-3) +1 · <b>Tableaux</b> (6-7) +3 · <b>Voitures</b> (9-10) −1 · <b>Catamarans</b> (11-12) −3.</p>
      <p>Les grosses cartes gagnent les plis… mais elles plombent ta collection. Tout le sel du jeu est là !</p>`},
    {t:'Les objets spéciaux',h:`<p>Le 4 de chaque couleur est un <b>objet spécial</b>. Il vaut 1 PV par carte de sa famille dans ta collection, lui compris.</p>
      ${row(d.filter(c=>c.named))}
      <p>Exemple : la statuette préférée avec 2 autres Statuettes rapporte +3, en plus des +1 de chaque Statuette.</p>`},
    {t:'Jouer un pli',h:`<p>Le premier joueur pose une carte. Chacun à son tour <b>doit fournir</b> la couleur demandée.</p>
-     <p>Si tu n'as pas la couleur, tu <b>dois couper</b> avec un <b>Totem magique</b> (les 4 atouts violets). Sans Totem, tu défausses ce que tu veux.</p>
-     ${row(d.filter(c=>c.color==='A').slice(2,4))}
-     <p>Le plus fort Totem gagne le pli ; sinon, la plus forte carte de la couleur demandée. On ne peut pas entamer avec un Totem tant qu'aucun n'a été joué dans la manche.</p>`},
+     <p>Si tu n'as pas la couleur, tu défausses ce que tu veux, mais ta carte ne peut pas gagner. Il n'y a <b>pas d'atout</b> : la plus forte carte de la couleur demandée remporte le pli.</p>
+     ${row(d.filter(isTotem).slice(0,2))}
+     <p>Le <b>Totem magique</b> est le 13 de chaque couleur : la carte la plus forte, à 0 PV. Idéal pour prendre la main… ou le pli qu'il te faut.</p>`},
    {t:'Les Personnages',h:`<p>Chaque couleur a 2 Personnages, tous à 0 PV. Leur effet s'applique <b>dès qu'on les pose</b>.</p>
      ${row([f(c=>c.pid==='darlene'),f(c=>c.pid==='joanne'),f(c=>c.pid==='fanto'),f(c=>c.pid==='rodrigo')])}
      <p>Ceux en <b>5</b> ont un effet fort ; ceux en <b>8</b> un effet léger. Les icônes rondes sur l'image indiquent les Scènes cultes auxquelles la carte sert.</p>`},
@@ -2068,8 +2085,8 @@ function tutoSteps(){
      <li><b>Décompte :</b> chacun compte sa collection ; l'auteur d'une Scène ajoute son bonus.</li></ol>
      <p>Ta collection et celles des autres sont toujours visibles : surveille qui est « à 1 carte » d'une Scène !</p>`},
    {t:'Quelques conseils',h:`<ul>
-     <li>Garde tes Totems pour rafler le pli qui complète ta Scène… ou pour éviter un pli plein de Catamarans.</li>
-     <li>Les Tableaux sont faibles en force mais rapportent gros : glisse-les dans un pli que tu es sûr de gagner.</li>
+     <li>Garde tes Totems pour rafler le pli qui complète ta Scène.</li>
+     <li>Les Tableaux rapportent gros mais ne gagnent pas souvent : glisse-les dans un pli que tu es sûr de remporter.</li>
      <li>Pose tes Catamarans quand un autre va forcément remporter le pli.</li>
      <li>Le Mauvais doublage t'offre le pli à attribuer : refile-le à qui en souffrira le plus.</li></ul>
      <p>Moteur… Action !</p>`}
