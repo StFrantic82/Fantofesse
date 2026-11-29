@@ -109,6 +109,8 @@ header button{font-size:13px;padding:6px 12px}
 #side{background:linear-gradient(180deg,rgba(0,0,0,.4),rgba(0,0,0,.25));border-left:2px solid var(--gold3);display:flex;flex-direction:column;min-height:0;max-height:calc(100vh - 52px);position:sticky;top:0}
 #side h3{font-family:'Pacifico',cursive;font-weight:400;font-size:19px;margin:0;padding:8px 12px 4px;color:var(--pink)}
 #scenes{padding:0 10px 8px;border-bottom:1px solid rgba(242,193,78,.4)}
+.scene.secret{background:rgba(255,45,122,.13);box-shadow:0 0 0 2px #ff2d7a}
+.stag{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#ff8fb8;margin-bottom:2px}
 .scene{border-radius:10px;padding:5px 8px;margin-bottom:5px;background:rgba(255,255,255,.05);box-shadow:0 0 0 1px rgba(242,193,78,.35)}
 .scene b{font-family:'Playfair Display',serif;font-style:italic;color:var(--gold2);font-size:15.5px}
 .scene .req{font-size:14px;color:var(--muted);line-height:1.15}
@@ -723,7 +725,7 @@ const ART={
 /* =========================================================
    CARTES
    ========================================================= */
-const RULES={joSwap:false,joFilter:c=>isS(c)||isPerso(c),dubNoSelf:true,colorTrump:true,noTrump:true,totemVal:13,dealTotems:false};
+const RULES={secret:true,nScenes:2,joSwap:false,joFilter:c=>isS(c)||isPerso(c),dubNoSelf:true,colorTrump:true,noTrump:true,totemVal:13,dealTotems:false};
 const isTrump=c=>RULES.noTrump?false:RULES.colorTrump?(!!G&&c.color===G.trump):c.color==='A';
 const TC=()=>RULES.colorTrump?(G&&G.trump):'A';
 function makeDeck(){
@@ -815,10 +817,11 @@ function sceneState(cards,sc){
   for(const r of sc.reqs){const n=r.n||1;const h=Math.min(n,cards.filter(r.f).length);need+=n;have+=h;if(h<n)miss.push(r.l);}
   return {have,need,miss,done:have===need};
 }
+function scenesOf(p){const sc=G.secret&&G.secret[p];return sc?G.active.concat([sc]):G.active;}
 function checkScenes(first){
   for(let k=0;k<G.n;k++){
     const p=(first+k)%G.n;
-    for(const sc of G.active) if(sceneState(P(p).piles,sc).done) return {p,sc};
+    for(const sc of scenesOf(p)) if(sceneState(P(p).piles,sc).done) return {p,sc};
   }
   return null;
 }
@@ -844,7 +847,7 @@ function newGame(n,seats){
   G={run:RUN,n,manche:0,nManches:n,dealer:rand(n),
     players:Array.from({length:n},(_,i)=>({i,name:seats?seats[i].name:(i===0?'Toi':AI_NAMES[i-1]),human:seats?!!seats[i].human:(i===0&&!AUTOTEST),remote:seats?seats[i].remote||null:null,hand:[],piles:[],total:0,bonus:0,blind:false,blindNext:false,react:350+rand(700)})),
     montage:[],pending:[],trick:[],order:[],flags:{},leader:0,turn:null,ui:{mode:'idle'},logs:[],sceneWin:null};
-  G.sceneDeck=shuffle(SCENES.slice());G.active=G.sceneDeck.splice(0,n+1);
+  G.sceneDeck=shuffle(SCENES.slice());G.active=RULES.nScenes?[]:G.sceneDeck.splice(0,n+1);G.secret=null;
 }
 const P=i=>G.players[i];
 const nm=i=>P(i).name;
@@ -922,7 +925,7 @@ function aiCtx(p){
 }
 function sceneEV(q,piles,ctx){
   let v=0;const ids=new Set(piles.map(c=>c.id));
-  for(const sc of G.active){
+  for(const sc of (q===ctx.p?scenesOf(q):G.active)){
     let pr=1,done=true;
     for(const r of sc.reqs){
       const n=r.n||1;let h=0;for(const c of piles) if(r.f(c)) h++;
@@ -1140,7 +1143,12 @@ async function runGame(){
 async function playManche(){
   const deck=shuffle(makeDeck());
   G.montage=[];G.discard=[];G.pending=[];G.trick=[];G.sceneWin=null;G.trumpBroken=false;G.totemsShown=false;G.voids={};
-  if(G.manche>0&&G.sceneDeck.length){const nx=G.sceneDeck.shift();G.active.push(nx);log(`Nouvelle Scène culte révélée : « ${nx.name} ».`,'scn');}
+  if(RULES.nScenes){
+    if(G.secret){const left=G.players.filter(q=>G.secret[q.i]).map(q=>`${q.name} : « ${G.secret[q.i].name} »`);if(left.length)log(`Scènes secrètes de la manche précédente — ${left.join(' · ')}.`,'scn');for(const sc of G.secret) if(sc) G.sceneDeck.push(sc);G.sceneDeck=shuffle(G.sceneDeck);}
+    G.secret=null;
+    while(G.active.length<RULES.nScenes&&G.sceneDeck.length){const nx=G.sceneDeck.shift();G.active.push(nx);if(G.manche>0)log(`Nouvelle Scène culte révélée : « ${nx.name} ».`,'scn');}
+    if(RULES.secret){G.secret=G.players.map(()=>G.sceneDeck.length?G.sceneDeck.shift():null);log('Chacun reçoit une Scène culte secrète.','scn');}
+  }else if(G.manche>0&&G.sceneDeck.length){const nx=G.sceneDeck.shift();G.active.push(nx);log(`Nouvelle Scène culte révélée : « ${nx.name} ».`,'scn');}
   const per=({3:16,4:12,5:10})[G.n]||Math.floor(deck.length/G.n);
   const gotT={};
   if(RULES.dealTotems&&!RULES.colorTrump){
@@ -1350,7 +1358,7 @@ async function sceneCheck(first){
   if(!w) return;
   G.sceneWin=w;
   log(`★ SCÈNE CULTE : « ${w.sc.name} » pour ${nm(w.p)} ! Clap de fin, la manche s'arrête.`,'scn');
-  G.active.splice(G.active.indexOf(w.sc),1);
+  if(G.secret&&G.secret[w.p]===w.sc){G.secret[w.p]=null;log(`C'était sa Scène secrète !`,'scn');}else G.active.splice(G.active.indexOf(w.sc),1);
   render();
   if(!AUTOTEST) await new Promise(res=>{
     openModal(`<div class="clap"><h2>Clap de fin !</h2><div class="scn gold-text">« ${w.sc.name} »</div>
@@ -1608,7 +1616,8 @@ function render(){
 }
 function renderScenes(){
   const el=$('#scenes');if(!el||!G)return;
-  el.innerHTML=G.active.map(sc=>{
+  const mine=G.secret&&G.secret[ME];
+  el.innerHTML=(mine?G.active.concat([mine]):G.active).map(sc=>{
     const s=sceneState(P(ME).piles,sc);
     const reqs=sc.reqs.map(r=>{const n=r.n||1;const h=Math.min(n,P(ME).piles.filter(r.f).length);const ok=h>=n;
       const m=(window.__DECK0||(window.__DECK0=makeDeck())).filter(r.f);
@@ -1619,7 +1628,7 @@ function renderScenes(){
           return `<span class="rq uniq${got?' ok':''}" style="--rc:${C.bg2};--rt:${c.color==='J'?'#3a2400':'#fff'}">${got?'✓ ':''}<b class="rqn">${c.value}</b> ${c.short}</span>`;}).join('<span class="rqou">ou</span>');}
       if(m.length===1){const C=COLORS[cols[0]];return `<span class="rq uniq${ok?' ok':''}" style="--rc:${C.bg2};--rt:${cols[0]==='J'?'#3a2400':'#fff'}">${ok?'✓ ':''}<b class="rqn">${m[0].value}</b> ${r.l}</span>`;}
       return `<span class="rq${ok?' ok':''}">${lbl}</span>`;}).join(' ');
-    return `<div class="scene${s.need-s.have===1?' hot':''}"><span class="sright">${starInl(sc.pts)}<span class="pr">${s.have}/${s.need}</span></span><span class="sicon inl">${SICON[sc.sid]}</span><b>${sc.name}</b><div class="req">${reqs}</div></div>`;
+    return `<div class="scene${s.need-s.have===1?' hot':''}${sc===mine?' secret':''}">${sc===mine?'<div class="stag">Ta Scène secrète</div>':''}<span class="sright">${starInl(sc.pts)}<span class="pr">${s.have}/${s.need}</span></span><span class="sicon inl">${SICON[sc.sid]}</span><b>${sc.name}</b><div class="req">${reqs}</div></div>`;
   }).join('')+`<div class="sreserve">${G.sceneDeck.length?`${G.sceneDeck.length} Scène${G.sceneDeck.length>1?'s':''} en réserve`:'Plus de Scène en réserve'}</div>`;
 }
 function renderLog(){
@@ -1678,8 +1687,9 @@ function rulesHTML(){
   <li>Camion ! −3, Personnages et autres spéciales 0.</li>
 </ul>
   <h3>Scènes cultes</h3>
-  <p>Il y a 10 Scènes cultes. En début de partie, on en mélange les tuiles et on en révèle une de plus que le nombre de joueurs (4, 5 ou 6) ; seules les Scènes révélées comptent. Au début de chaque manche suivante, on en révèle une nouvelle. Une Scène réalisée est retirée du jeu.</p>
-  <p>Dès qu'une collection réunit une Scène révélée, la manche s'arrête : son auteur marque les PV de la Scène (selon sa difficulté et la valeur des cartes qu'elle oblige à ramasser), puis <b>tout le monde</b> compte sa collection, auteur compris.</p>
+  <p>Il y a 10 Scènes cultes. À chaque manche, il y a toujours <b>2 Scènes visibles</b> au centre (on complète avec la pioche si besoin), et chaque joueur reçoit <b>1 Scène secrète</b>, face cachée, que lui seul peut réaliser. Les 2 Scènes visibles sont ouvertes à tous.</p>
+  <p>En fin de manche, chacun révèle sa Scène secrète puis la remet dans la pioche, qu'on mélange. Une Scène réalisée, visible ou secrète, est retirée du jeu.</p>
+  <p>Dès qu'une collection réunit une Scène visible ou la Scène secrète de son propriétaire, la manche s'arrête : son auteur marque les PV de la Scène (selon sa difficulté et la valeur des cartes qu'elle oblige à ramasser), puis <b>tout le monde</b> compte sa collection, auteur compris.</p>
   <h3>Fin de partie</h3><p>On joue autant de manches qu'il y a de joueurs. Le plus haut total gagne.</p>
   <table><tr><th>Scène culte</th><th>Il faut réunir</th><th>PV</th></tr>${SCENES.slice().sort((a,b)=>a.pts-b.pts).map(s=>`<tr><td><span class="sicon inl">${SICON[s.sid]}</span> ${s.name}</td><td>${s.reqs.map(r=>r.l).join(' + ')}</td><td>${starInl(s.pts)}</td></tr>`).join('')}</table>
   <h3>Les Personnages</h3><p>Chaque Personnage a un effet, appliqué dès qu'on le pose. Ceux en 5 ont un effet fort, ceux en 8 un effet léger ; ces derniers servent surtout aux Scènes cultes. Tous valent 0 PV. Les icônes en bas de l'illustration indiquent les Scènes cultes auxquelles une carte sert.</p><ul>${makeDeck().filter(isPerso).sort((a,b)=>a.value-b.value||COLOR_ORDER.indexOf(a.color)-COLOR_ORDER.indexOf(b.color)).map(p=>`<li><b>${p.name}</b> (${p.value} ${COLORS[p.color].name.toLowerCase()}) : ${fx(p.power)}</li>`).join('')}</ul></div>
@@ -1806,7 +1816,7 @@ function snapshot(s){
     res:G.res?{cards:G.res.cards.map(c=>({alive:c.alive})),winner:G.res.winner,winId:G.res.winEntry?G.res.winEntry.card.id:null}:null,
     flags:{dub:F.dub??null,transition:F.transition??null,john:null},
     pendingN:G.pending.length,montageN:G.montage.length,discardN:(G.discard||[]).length,
-    totemsShown:!!G.totemsShown,active:G.active.map(x=>x.sid),deckN:G.sceneDeck.length,
+    totemsShown:!!G.totemsShown,active:G.active.map(x=>x.sid),deckN:G.sceneDeck.length,mySecret:G.secret&&G.secret[s]?G.secret[s].sid:null,
     sceneWin:G.sceneWin?{p:G.sceneWin.p,sid:G.sceneWin.sc.sid}:null,
     logs:G.logs.slice(-80),
     players:G.players.map(p=>({i:p.i,name:p.name,human:p.human,total:p.total,bonus:p.bonus,piles:p.piles,blind:p.blind,blindNext:p.blindNext,
@@ -1868,7 +1878,7 @@ function applySnapshot(s){
   const ui=G&&G.ui&&G.ui.mode!=='idle'?G.ui:{mode:'idle'};
   const sc=id=>SCENES.find(x=>x.sid===id);
   G={...s,ui,montage:Array(s.montageN).fill(0),discard:Array(s.discardN).fill(0),pending:Array(s.pendingN).fill(0),
-    active:s.active.map(sc),sceneDeck:Array(s.deckN).fill(0),sceneWin:s.sceneWin?{p:s.sceneWin.p,sc:sc(s.sceneWin.sid)}:null};
+    active:s.active.map(sc),secret:(()=>{const a=[];if(s.mySecret)a[ME]=sc(s.mySecret);return a;})(),sceneDeck:Array(s.deckN).fill(0),sceneWin:s.sceneWin?{p:s.sceneWin.p,sc:sc(s.sceneWin.sid)}:null};
   render();renderLog();
 }
 async function clientRpc(d){
@@ -2075,7 +2085,7 @@ function tutoSteps(){
    {t:'Les cartes spéciales',h:`<p>Le 1 de chaque couleur est une carte spéciale : faible dans le pli, mais avec un effet puissant.</p>
      ${row(d.filter(c=>c.kind==='special'))}
      <p>Attention au <b>Camion !</b> : quand il tombe, tout le monde crie « Camion ! » et le dernier le récupère (−3).</p>`},
-   {t:'Les Scènes cultes',h:`<p>Des tuiles Scène culte sont révélées en début de partie (une de plus que le nombre de joueurs), puis une nouvelle à chaque manche. Elles s'affichent à droite de l'écran.</p>
+   {t:'Les Scènes cultes',h:`<p>À chaque manche, <b>2 Scènes cultes</b> sont visibles de tous, et tu reçois <b>1 Scène secrète</b> que toi seul peux réaliser. Elles s'affichent à droite de l'écran ; ta Scène secrète est en rose.</p>
      <div class="scene" style="max-width:420px;margin:8px auto">${(()=>{const reqs=sc.reqs.map(r=>{const m=d.filter(r.f);return m.length===1?`<span class="rq uniq" style="--rc:${COLORS[m[0].color].bg2};--rt:${m[0].color==='J'?'#3a2400':'#fff'}"><b class="rqn">${m[0].value}</b> ${r.l}</span>`:`<span class="rq">${r.l}</span>`;}).join(' ');return `<span class="sright">${starInl(sc.pts)}</span><span class="sicon inl">${SICON[sc.sid]}</span><b>${sc.name}</b><div class="req">${reqs}</div>`;})()}</div>
      <p>Dès qu'une collection réunit toutes les cartes d'une Scène, <b>clap de fin</b> : la manche s'arrête net, son auteur empoche le bonus (de 3 à 12 PV), puis tout le monde compte sa collection.</p>`},
    {t:'Une manche',h:`<ol>
