@@ -229,16 +229,17 @@ label.fld{display:block;margin:8px 0}label.fld input{display:block;margin-top:4p
 .bar{height:10px;background:rgba(0,0,0,.5);border-radius:999px;overflow:hidden;margin:12px 0}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff2d7a,#f2c14e);width:100%;transition:width linear}
 .big{font-size:24px!important;padding:14px 30px!important}
+.btnlink{display:inline-flex;align-items:center;text-decoration:none}
 .mainbtns{display:flex;gap:10px;align-self:stretch;width:100%;max-width:440px}
 .mainbtns .big{font-size:17px!important;padding:9px 10px!important;flex:1 1 0;min-width:0;white-space:nowrap;line-height:1.15;text-align:center}
-@media (max-width:520px){.mainbtns .big{font-size:15px!important;padding:8px 6px!important}.mainbtns .big small{font-size:11px}}
+@media screen and (max-width:520px){.mainbtns .big{font-size:15px!important;padding:8px 6px!important}.mainbtns .big small{font-size:11px}}
 .mainbtns .big small{display:block;font-size:12px;opacity:.85;font-style:italic;margin-top:2px}
 .mainbtns .alt{background:linear-gradient(180deg,#b56cff,#6a1fb0)!important;box-shadow:0 0 0 2px #3a0a6e,0 4px 0 #2a0650,0 6px 14px rgba(0,0,0,.4)!important}
 .clap{text-align:center}
 .clap .scn{font-family:'Pacifico',cursive;font-size:40px;margin:6px 0}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:linear-gradient(180deg,#fff3bf,#f2c14e);color:#3a1028;font-family:'Playfair Display',serif;font-weight:700;font-style:italic;font-size:17px;padding:10px 20px;border-radius:999px;z-index:45;display:none;box-shadow:0 0 0 2px #a8741a,0 6px 16px rgba(0,0,0,.4);max-width:90vw;text-align:center}
 
-@media (max-width:980px){
+@media screen and (max-width:980px){
   #main{grid-template-columns:1fr}
   #side{position:static;max-height:none;border-left:0;border-top:2px solid var(--gold3)}
   #loglines{max-height:200px}
@@ -302,7 +303,7 @@ body::before{opacity:.18}
 .mini .art,.mini.perso .art,.mini.special .art{top:20px;height:56px}
 .mini .ribbon{top:80px}
 .mini .sicons,.mini.special .sicons{top:63px}
-@media (max-width:980px){
+@media screen and (max-width:980px){
   .card .art,.perso .art,.special .art{top:22px;height:64px}
   .ribbon{top:92px;font-size:11px}
   .perso .pw,.special .ne,.num .pw{top:118px;font-size:9px}
@@ -337,9 +338,53 @@ body::before{opacity:.18}
 .num.named .ribbon{background:#fff3c4;color:#6b3f0a;box-shadow:0 0 0 1.5px #b07a18,inset 0 0 0 2px #fff3c4,inset 0 0 0 3px #e2b649}
 .mini .ribbon{top:80px;height:16px;font-size:calc(var(--fs) * 0.72px);padding:0 7px}
 .mini .ribbon::before,.mini .ribbon::after{width:3px;height:3px}
-@media (max-width:980px){.ribbon{top:92px;height:18px;font-size:calc(var(--fs) * 0.85px)}}
+@media screen and (max-width:980px){.ribbon{top:92px;height:18px;font-size:calc(var(--fs) * 0.85px)}}
 .num.named .ribbon{font-size:calc(var(--fs) * 1px)}
 .mini.num.named .ribbon{font-size:calc(var(--fs) * 0.72px)}
+@page{size:A4;margin:0}
+body.printmode{background:#fff!important;color:#2a0f1f;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.printmode::before,body.printmode::after{display:none!important}
+.printmode .sheet{width:210mm;height:297mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;background:#fff}
+.printmode .pc{position:absolute;width:56mm;height:87mm;overflow:hidden}
+.printmode .pt{position:absolute;width:87mm;height:56mm;overflow:hidden}
+.printmode .ps{transform:scale(1.95976);transform-origin:0 0;width:108px;height:168px}
+.printmode .pt .ps{width:168px;height:108px}
+.printmode .ps .card{box-shadow:none!important;border-radius:5px;margin:0}
+.printmode .pback,.printmode .pback svg{width:100%;height:100%;display:block}
+.printmode .cm{position:absolute;background:#555;display:block}
+.printmode .cm.v{width:.15mm;height:5mm}.printmode .cm.h{height:.15mm;width:5mm}
+.printmode .foot{position:absolute;bottom:3mm;left:0;right:0;text-align:center;font:9px 'Barlow Condensed',sans-serif;color:#999}
+.printmode .stile{width:168px;height:108px;box-sizing:border-box;background:#fff8ea;border:2.5px solid #d99a2b;border-radius:5px;padding:6px 7px;position:relative;font-family:'Barlow Condensed',sans-serif;color:#2a0f1f;outline:1px dashed #e9c06a;outline-offset:-6px}
+.printmode .stile .st-top{display:flex;align-items:center;gap:5px;padding-right:22px;min-height:30px}
+.printmode .stile .sicon{width:20px;height:20px;flex:0 0 20px}.printmode .stile .sicon svg{width:20px;height:20px}
+.printmode .stile .st-name{font-family:'Playfair Display',serif;font-style:italic;font-size:12.5px;line-height:1.05;color:#7a1046}
+.printmode .stile .st-pv{position:absolute;top:4px;right:4px;width:26px;height:26px}
+.printmode .stile .st-lbl{font-size:8px;color:#8a6a55;margin:3px 0 2px;text-transform:uppercase;letter-spacing:.04em}
+.printmode .stile .req{display:flex;flex-wrap:wrap;gap:2px}
+.printmode .stile .rq{font-size:9.5px;padding:1px 5px;border:1px solid #c9a982}
+.printmode .stile .rq.uniq{border-color:transparent}
+.printmode .stile .rqou{font-size:9px;color:#8a6a55;align-self:center}
+.printmode .doc{padding:16mm 18mm;box-sizing:border-box;font-family:'Inter','Barlow',sans-serif;font-size:10.5pt;line-height:1.45;color:#2a0f1f}
+.printmode .doc h1{font-family:'Abril Fatface',serif;font-size:46pt;margin:20mm 0 0;color:#c2185b}
+.printmode .doc .sub{font-family:'Playfair Display',serif;font-style:italic;font-size:16pt;color:#7a1046;margin-bottom:8mm}
+.printmode .doc h2{font-family:'Abril Fatface',serif;color:#c2185b;font-size:24pt;margin:0 0 4mm}
+.printmode .doc h3,.printmode .doc h2{break-after:avoid;page-break-after:avoid}.printmode .rulesdoc tr,.printmode .doc li{break-inside:avoid}
+.printmode .doc h3{font-family:'Playfair Display',serif;color:#7a1046;font-size:13pt;margin:5mm 0 1.5mm}
+.printmode .doc .play{margin-top:10mm;font-size:11pt}
+.printmode .rulesdoc{width:210mm;break-after:page;page-break-after:always}
+.printmode .rulesdoc .rules{color:#2a0f1f}
+.printmode .rulesdoc table{border-collapse:collapse;width:100%;font-size:9.5pt;break-inside:avoid}
+.printmode .rulesdoc td,.printmode .rulesdoc th{border-bottom:1px solid #e3c9a8;padding:3px 4px;text-align:left;vertical-align:middle}
+.printmode .rulesdoc .pv.inl{filter:none}
+.printmode .pad{height:128mm;box-sizing:border-box}
+.printmode .pad h3{font-family:'Abril Fatface',serif;font-size:20pt;color:#c2185b;margin:0 0 3mm}.printmode .pad h3 small{font-family:'Playfair Display',serif;font-style:italic;font-size:11pt;color:#7a1046;margin-left:6px}
+.printmode .pad table{width:100%;border-collapse:collapse}
+.printmode .pad th,.printmode .pad td{border:1.2px solid #7a1046;height:13mm;font-size:10pt}
+.printmode .pad th.nm{height:11mm}.printmode .pad tr th:first-child{width:26mm;text-align:left;padding-left:2mm;color:#7a1046}
+.printmode .pad tr.tot td,.printmode .pad tr.tot th{border-width:2.4px;background:#fff3d6}
+.printmode .pad p{font-size:8.5pt;color:#7a5a4a;margin-top:2mm}
+.printmode .cut{border-top:1px dashed #999;margin:8mm 0}
+
 </style>
 </head>
 <body>
@@ -357,7 +402,7 @@ body::before{opacity:.18}
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:14px">
         <div class="mainbtns"><button class="big pink" id="start">♥ Plaisir solitaire<small>contre les IA</small></button><button class="big pink alt" id="onlineT">♥ Partie fine<small>en ligne, entre amis</small></button></div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="ghost" id="tutoT">Tutoriel</button><button class="ghost" id="rulesT">Les règles</button><button class="ghost" id="cardsT">Les cartes</button></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="ghost" id="tutoT">Tutoriel</button><button class="ghost" id="pnpT">Print &amp; Play (PDF)</button><button class="ghost" id="rulesT">Les règles</button><button class="ghost" id="cardsT">Les cartes</button></div>
       </div>
       <p class="credit">D'après <i>2 sœurs à en (bip)er</i> (Art of Love, 1998) et <a href="https://www.nanarland.com/chroniques/aux-portes-du-nanar/erotique/2-soeurs-a-en-bip-er.html" target="_blank" rel="noopener">sa chronique sur Nanarland</a>. Cartes dessinées pour ce jeu.</p>
     </div>
@@ -1723,6 +1768,113 @@ function ensurePeer(){
   return PEER_P;
 }
 
+/* =========================================================
+   PRINT & PLAY (?print)
+   ========================================================= */
+const PSCALE=1.95976; /* 108px -> 56 mm */
+function backSVG(){
+  const perf=(x)=>Array.from({length:14},(_,k)=>`<rect x="${x}" y="${42+k*58}" width="22" height="34" rx="6" fill="#1a0412"/>`).join('');
+  const rays=Array.from({length:24},(_,k)=>{const a=k*15;return `<path d="M280 430 L${280+700*Math.cos(a*Math.PI/180)} ${430+700*Math.sin(a*Math.PI/180)} L${280+700*Math.cos((a+7)*Math.PI/180)} ${430+700*Math.sin((a+7)*Math.PI/180)}Z" fill="#ff4f9a" opacity=".13"/>`;}).join('');
+  return `<svg viewBox="0 0 560 870" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+  <defs><radialGradient id="bg" cx="50%" cy="48%" r="70%"><stop offset="0" stop-color="#a0185f"/><stop offset=".6" stop-color="#5a0b3a"/><stop offset="1" stop-color="#2a0620"/></radialGradient>
+  <linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#b9761b"/></linearGradient></defs>
+  <rect width="560" height="870" fill="url(#bg)"/>${rays}
+  <rect x="0" y="0" width="62" height="870" fill="#120309"/><rect x="498" y="0" width="62" height="870" fill="#120309"/>${perf(20)}${perf(518)}
+  <rect x="78" y="26" width="404" height="818" rx="26" fill="none" stroke="url(#gd)" stroke-width="7"/>
+  <rect x="94" y="42" width="372" height="786" rx="18" fill="none" stroke="#f2b632" stroke-width="2" stroke-dasharray="3 9"/>
+  <circle cx="280" cy="430" r="150" fill="#ff2d7a" opacity=".9"/><circle cx="280" cy="430" r="150" fill="none" stroke="url(#gd)" stroke-width="8"/>
+  <circle cx="280" cy="430" r="132" fill="none" stroke="#fff3c4" stroke-width="2" stroke-dasharray="2 7"/>
+  <g transform="rotate(-9 280 430)">
+   <text x="280" y="418" text-anchor="middle" font-family="Abril Fatface, serif" font-size="92" fill="#5a0b3a" dx="5" dy="5">Fanto</text>
+   <text x="280" y="418" text-anchor="middle" font-family="Abril Fatface, serif" font-size="92" fill="url(#gd)">Fanto</text>
+   <text x="280" y="506" text-anchor="middle" font-family="Abril Fatface, serif" font-size="92" fill="#5a0b3a" dx="5" dy="5">fesse !</text>
+   <text x="280" y="506" text-anchor="middle" font-family="Abril Fatface, serif" font-size="92" fill="url(#gd)">fesse !</text></g>
+  <text x="280" y="170" text-anchor="middle" font-family="Playfair Display, serif" font-style="italic" font-size="34" fill="#fff3c4">le jeu de plis</text>
+  <text x="280" y="210" text-anchor="middle" font-family="Playfair Display, serif" font-style="italic" font-size="34" fill="#fff3c4">à en (bip)er</text>
+  <path d="M280 690 C250 660 214 676 214 706 C214 740 252 760 280 786 C308 760 346 740 346 706 C346 676 310 660 280 690Z" fill="#ff2d7a" stroke="url(#gd)" stroke-width="6"/>
+  <text x="280" y="728" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="30" fill="#fff3c4">1998</text>
+  </svg>`;
+}
+function sceneBackSVG(){
+  return `<svg viewBox="0 0 870 560" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+  <defs><linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a3df0"/><stop offset="1" stop-color="#3a0a6e"/></linearGradient>
+  <linearGradient id="gd2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#b9761b"/></linearGradient></defs>
+  <rect width="870" height="560" fill="url(#vg)"/>
+  <rect x="24" y="24" width="822" height="512" rx="26" fill="none" stroke="url(#gd2)" stroke-width="7"/>
+  <rect x="40" y="40" width="790" height="480" rx="18" fill="none" stroke="#f2b632" stroke-width="2" stroke-dasharray="3 9"/>
+  <g transform="translate(140 160)"><rect x="0" y="70" width="230" height="160" rx="12" fill="#1a0412" stroke="url(#gd2)" stroke-width="6"/>
+   <g transform="rotate(-14 0 70)"><rect x="0" y="20" width="230" height="50" rx="8" fill="#1a0412" stroke="url(#gd2)" stroke-width="6"/>
+   ${[0,1,2,3,4].map(k=>`<path d="M${18+k*44} 22 l26 0 l-18 46 l-26 0Z" fill="#fff3c4"/>`).join('')}</g>
+   ${[0,1,2,3,4].map(k=>`<path d="M${18+k*44} 72 l26 0 l-18 46 l-26 0Z" fill="#fff3c4"/>`).join('')}
+   <text x="115" y="196" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="40" fill="#fff3c4">SCÈNE</text></g>
+  <text x="590" y="262" text-anchor="middle" font-family="Abril Fatface, serif" font-size="88" fill="#2a0650" dx="5" dy="5">Scène</text>
+  <text x="590" y="262" text-anchor="middle" font-family="Abril Fatface, serif" font-size="88" fill="url(#gd2)">Scène</text>
+  <text x="590" y="356" text-anchor="middle" font-family="Abril Fatface, serif" font-size="88" fill="#2a0650" dx="5" dy="5">culte</text>
+  <text x="590" y="356" text-anchor="middle" font-family="Abril Fatface, serif" font-size="88" fill="url(#gd2)">culte</text>
+  <text x="590" y="420" text-anchor="middle" font-family="Playfair Display, serif" font-style="italic" font-size="30" fill="#fff3c4">Fantofesse !</text>
+  </svg>`;
+}
+function sceneTileHTML(sc){
+  const deck=window.__DECK0||(window.__DECK0=makeDeck());
+  const reqs=sc.reqs.map(r=>{
+    const m=deck.filter(r.f);
+    if(m.length>1&&m.every(c=>c.pid)) return m.map(c=>`<span class="rq uniq" style="--rc:${COLORS[c.color].bg2};--rt:${c.color==='J'?'#3a2400':'#fff'}"><b class="rqn">${c.value}</b> ${c.short}</span>`).join('<span class="rqou">ou</span>');
+    if(m.length===1){const c=m[0];return `<span class="rq uniq" style="--rc:${COLORS[c.color].bg2};--rt:${c.color==='J'?'#3a2400':'#fff'}"><b class="rqn">${c.value}</b> ${r.l}</span>`;}
+    return `<span class="rq">${r.l}</span>`;}).join(' ');
+  return `<div class="stile scene"><div class="st-top"><span class="sicon">${SICON[sc.sid]}</span><b class="st-name">${sc.name}</b>${ptsBadge(sc.pts).replace('class="pv ','class="pv st-pv ')}</div>
+    <div class="st-lbl">Il faut réunir dans ta collection :</div><div class="req">${reqs}</div></div>`;
+}
+function printDoc(){
+  const deck=makeDeck();
+  const ord=c=>COLOR_ORDER.indexOf(c.color)*100+c.value;
+  const cards=deck.slice().sort((a,b)=>ord(a)-ord(b));
+  const sheets=[];
+  const crop=(xs,ys,x0,y0,x1,y1)=>xs.map(x=>`<i class="cm v" style="left:${x}mm;top:${y0-7}mm"></i><i class="cm v" style="left:${x}mm;top:${y1+2}mm"></i>`).join('')+ys.map(y=>`<i class="cm h" style="top:${y}mm;left:${x0-7}mm"></i><i class="cm h" style="top:${y}mm;left:${x1+2}mm"></i>`).join('');
+  /* cartes : 3 x 3, 56 x 87 */
+  const CW=56,CH=87,X0=(210-3*CW)/2,Y0=(297-3*CH)/2;
+  const gridCrop=crop([0,1,2,3].map(k=>X0+k*CW),[0,1,2,3].map(k=>Y0+k*CH),X0,Y0,X0+3*CW,Y0+3*CH);
+  for(let p=0;p*9<cards.length;p++){
+    const page=cards.slice(p*9,p*9+9);
+    const cell=(k,inner)=>`<div class="pc" style="left:${X0+(k%3)*CW}mm;top:${Y0+Math.floor(k/3)*CH}mm">${inner}</div>`;
+    sheets.push(`<section class="sheet">${page.map((c,k)=>cell(k,`<div class="ps">${cardHTML(c)}</div>`)).join('')}${gridCrop}<div class="foot">Fantofesse ! · cartes ${p+1}/6 · recto</div></section>`);
+    sheets.push(`<section class="sheet">${page.map((c,k)=>{const m=Math.floor(k/3)*3+(2-k%3);return cell(m,`<div class="pback">${backSVG()}</div>`);}).join('')}${gridCrop}<div class="foot">Fantofesse ! · cartes ${p+1}/6 · verso</div></section>`);
+  }
+  /* scènes : 2 x 5, 87 x 56 */
+  const SW=87,SH=56,SX=(210-2*SW)/2,SY=(297-5*SH)/2;
+  const sCrop=crop([0,1,2].map(k=>SX+k*SW),[0,1,2,3,4,5].map(k=>SY+k*SH),SX,SY,SX+2*SW,SY+5*SH);
+  const scell=(k,inner)=>`<div class="pt" style="left:${SX+(k%2)*SW}mm;top:${SY+Math.floor(k/2)*SH}mm">${inner}</div>`;
+  sheets.push(`<section class="sheet">${SCENES.map((sc,k)=>scell(k,`<div class="ps">${sceneTileHTML(sc)}</div>`)).join('')}${sCrop}<div class="foot">Fantofesse ! · tuiles Scène culte · recto</div></section>`);
+  sheets.push(`<section class="sheet">${SCENES.map((sc,k)=>{const m=Math.floor(k/2)*2+(1-k%2);return scell(m,`<div class="pback">${sceneBackSVG()}</div>`);}).join('')}${sCrop}<div class="foot">Fantofesse ! · tuiles Scène culte · verso</div></section>`);
+  /* carnet de scores : 2 par page */
+  const pad=`<div class="pad"><h3>Carnet de scores <small>Fantofesse !</small></h3>
+    <table><tr><th></th>${'<th class="nm"></th>'.repeat(5)}</tr>
+    ${[1,2,3,4,5].map(m=>`<tr><th>Manche ${m}</th>${'<td></td>'.repeat(5)}</tr>`).join('')}
+    <tr class="tot"><th>Total</th>${'<td></td>'.repeat(5)}</tr></table>
+    <p>Collection : Tableau +3 · Statuette +1 · Totem 0 · Voiture −1 · Catamaran −3 · Camion −3 · objet spécial +1 par carte de sa famille. Scène culte : bonus de la tuile, en plus de la collection.</p></div>`;
+  const scorePage=`<section class="sheet doc">${pad}<div class="cut"></div>${pad}</section>`;
+  /* règles */
+  const rules=rulesHTML().replace(/<div class="btns">[\s\S]*$/,'</div>').replace('<h2>Les règles</h2>','<h2>La règle du jeu</h2>');
+  const intro=`<section class="sheet doc intro">
+    <h1>Fantofesse !</h1><div class="sub">le jeu de plis à en (bip)er · Print &amp; Play</div>
+    <p>Un jeu de plis et de collection pour 3 à 5 joueurs, environ 30 minutes, tiré du nanar <i>2 sœurs à en (bip)er</i> (1998).</p>
+    <h3>Matériel à imprimer</h3><ul>
+      <li><b>52 cartes</b> de 56 × 87 mm : 6 planches recto + 6 planches verso.</li>
+      <li><b>10 tuiles Scène culte</b> de 87 × 56 mm : 1 planche recto + 1 planche verso.</li>
+      <li><b>Carnet de scores</b> : 1 page (2 feuilles à découper).</li></ul>
+    <h3>Conseils d'impression</h3><ul>
+      <li>Imprime en A4 à <b>100 % (taille réelle)</b>, sans « ajuster à la page ».</li>
+      <li>Recto-verso sur <b>bord long</b> : chaque planche recto est suivie de sa planche verso, déjà inversée pour tomber pile derrière.</li>
+      <li>Sans recto-verso : imprime les rectos et versos séparément puis colle-les dos à dos (papier 160 g ou plus conseillé), ou glisse les rectos dans des pochettes devant n'importe quel dos.</li>
+      <li>Découpe en suivant les traits de coupe dans les marges.</li></ul>
+    <h3>Il te faut aussi</h3><ul><li>De quoi noter les scores (le carnet est fourni) et une bonne dose de doublage improvisé.</li></ul>
+    <p class="play">Version en ligne et tutoriel : <b>stfrantic82.github.io/Fantofesse</b></p></section>`;
+  const rulesPage=`<section class="doc rulesdoc">${rules}</section>`;
+  document.body.className='printmode';
+  document.body.innerHTML=intro+rulesPage+sheets.join('')+scorePage;
+  fitTitles(document);
+}
+if(/[?&]print\b/.test(location.search)){document.addEventListener('DOMContentLoaded',()=>{});window.__PRINT=true;}
+
 /* bulle de texte au survol */
 (()=>{
   const tip=document.createElement('div');tip.id='cardtip';document.body.appendChild(tip);
@@ -1815,7 +1967,7 @@ function goHome(){if(NET){netLeave();return;}if(G)G.run=-1;G=null;CUR=-2;closeMo
 document.querySelectorAll('#optN button').forEach(b=>b.onclick=()=>{optN=+b.dataset.n;document.querySelectorAll('#optN button').forEach(x=>x.classList.toggle('on',x===b));});
 
 $('#start').onclick=()=>startGame(optN);
-$('#tutoT').onclick=()=>showTuto(0);$('#onlineT').onclick=onlineMenu;if(/[?&]salle=/.test(location.search))setTimeout(onlineMenu,300);$('#rulesT').onclick=showRules;$('#rulesG').onclick=showRules;$('#cardsT').onclick=()=>showCards();$('#cardsG').onclick=()=>showCards();
+$('#tutoT').onclick=()=>showTuto(0);$('#pnpT').onclick=()=>window.open('Fantofesse-print-and-play.pdf','_blank');$('#onlineT').onclick=onlineMenu;if(/[?&]salle=/.test(location.search))setTimeout(onlineMenu,300);$('#rulesT').onclick=showRules;$('#rulesG').onclick=showRules;$('#cardsT').onclick=()=>showCards();$('#cardsG').onclick=()=>showCards();
 $('#quit').onclick=async()=>{const r=await ask('Quitter le tournage ?','La partie en cours sera perdue.',[{label:'Quitter',value:1},{label:'Continuer',value:0,cls:'pink'}]);if(r)goHome();};
 $('#hand').addEventListener('click',e=>{const el=e.target.closest('.card');if(el&&G)onHandClick(el.dataset.id);});
 (function fan(){
@@ -1838,6 +1990,8 @@ new MutationObserver(()=>{if(__fitPending)return;__fitPending=true;requestAnimat
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{document.querySelectorAll('.ribbon').forEach(e=>{delete e.dataset.fit;e.style.fontSize='';});fitTitles();});
 if(location.hash==='#autotest'){AUTOTEST=true;window.__autotest=async n=>{newGame(n);$('#title').style.display='none';$('#game').style.display='flex';render();await runGame();return window.__scores;};}
 
+
+if(window.__PRINT) printDoc();
 </script>
 </body>
 </html>
