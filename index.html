@@ -499,15 +499,15 @@ const isT=isType('tab'),isS=isType('stat'),isC=isType('cat'),isV=isType('voit'),
 const pidIs=p=>c=>c.pid===p;
 const SCENES=[
   {sid:'parking',pts:8,name:'Enfin garée !',reqs:[{l:'Darlène',f:pidIs('darlene')},{l:'la 6-roues de Marrakech',f:c=>isV(c)&&c.named},{l:'2 autres Voitures',f:c=>isV(c)&&!c.named,n:2}]},
-  {sid:'casse',pts:12,name:'Le casse du siècle',reqs:[{l:'Fantofesse',f:pidIs('fanto')},{l:'Rodrigo',f:pidIs('rodrigo')},{l:'la statuette préférée',f:c=>isS(c)&&c.named}]},
+  {sid:'casse',pts:13,name:'Le casse du siècle',reqs:[{l:'Fantofesse',f:pidIs('fanto')},{l:'Rodrigo',f:pidIs('rodrigo')},{l:'la statuette préférée',f:c=>isS(c)&&c.named}]},
   {sid:'totem',pts:6,name:'Tu veux voir le totem magique ?',reqs:[{l:'l’agent du port',f:pidIs('agent')},{l:'1 Totem magique',f:isTotem},{l:'Darlène ou Joanne',f:c=>c.pid==='darlene'||c.pid==='joanne'}]},
-  {sid:'affaire',pts:10,name:'Affaire classée',reqs:[{l:'le flic infiltré',f:pidIs('flic')},{l:'Fantofesse',f:pidIs('fanto')},{l:'1 Catamaran',f:c=>isC(c)&&!c.named}]},
-  {sid:'diner',pts:9,name:'Dîner chez Rodrigo',reqs:[{l:'Rodrigo',f:pidIs('rodrigo')},{l:'sa copine',f:pidIs('copine')},{l:'3 Statuettes',f:isS,n:3}]},
-  {sid:'telephone',pts:11,name:'Le coup de téléphone',reqs:[{l:'Joanne',f:pidIs('joanne')},{l:'Rodrigo',f:pidIs('rodrigo')},{l:'la 6-roues de Marrakech',f:c=>isV(c)&&c.named}]},
+  {sid:'affaire',pts:9,name:'Affaire classée',reqs:[{l:'le flic infiltré',f:pidIs('flic')},{l:'Fantofesse',f:pidIs('fanto')},{l:'1 Catamaran',f:c=>isC(c)&&!c.named}]},
+  {sid:'diner',pts:10,name:'Dîner chez Rodrigo',reqs:[{l:'Rodrigo',f:pidIs('rodrigo')},{l:'sa copine',f:pidIs('copine')},{l:'3 Statuettes',f:isS,n:3}]},
+  {sid:'telephone',pts:15,name:'Le coup de téléphone',reqs:[{l:'Joanne',f:pidIs('joanne')},{l:'Rodrigo',f:pidIs('rodrigo')},{l:'la 6-roues de Marrakech',f:c=>isV(c)&&c.named}]},
   {sid:'portrait',pts:7,name:'Sur ce tableau, je vois ma famille',reqs:[{l:'Fantofesse',f:pidIs('fanto')},{l:'Micasso',f:pidIs('peintre')},{l:'2 Tableaux',f:isT,n:2}]},
   {sid:'soeurs',pts:14,name:'2 sœurs à La Babounia',reqs:[{l:'Darlène',f:pidIs('darlene')},{l:'Joanne',f:pidIs('joanne')},{l:'Hôtel La Babounia',f:c=>c.sid==='babounia'}]},
-  {sid:'vernissage',pts:15,name:'Le vernissage',reqs:[{l:'Micasso',f:pidIs('peintre')},{l:'la copine',f:pidIs('copine')},{l:'le tableau flamand',f:c=>isT(c)&&c.named}]},
-  {sid:'controle',pts:13,name:'Contrôle au port',reqs:[{l:'l’agent du port',f:pidIs('agent')},{l:'le flic infiltré',f:pidIs('flic')},{l:'le catamaran géant',f:c=>isC(c)&&c.named}]}
+  {sid:'vernissage',pts:12,name:'Le vernissage',reqs:[{l:'Micasso',f:pidIs('peintre')},{l:'la copine',f:pidIs('copine')},{l:'le tableau flamand',f:c=>isT(c)&&c.named}]},
+  {sid:'controle',pts:11,name:'Contrôle au port',reqs:[{l:'l’agent du port',f:pidIs('agent')},{l:'le flic infiltré',f:pidIs('flic')},{l:'le catamaran géant',f:c=>isC(c)&&c.named}]}
 ];
 const SCENE_PTS=15;
 const GOAL=69;
@@ -811,11 +811,6 @@ function sceneState(cards,sc){
   for(const r of sc.reqs){const n=r.n||1;const h=Math.min(n,cards.filter(r.f).length);need+=n;have+=h;if(h<n)miss.push(r.l);}
   return {have,need,miss,done:have===need};
 }
-function progressValue(cards){
-  let v=0;
-  for(const sc of G.active){const s=sceneState(cards,sc);const w=sc.pts/15;v+=s.done?40*w:Math.pow(s.have/s.need,2)*6*w;}
-  return v;
-}
 function checkScenes(first){
   for(let k=0;k<G.n;k++){
     const p=(first+k)%G.n;
@@ -828,8 +823,8 @@ function checkScenes(first){
    OUTILS
    ========================================================= */
 const $=s=>document.querySelector(s);
-let SPEED=1, AUTOTEST=false;
-const sleep=ms=>new Promise(r=>setTimeout(r,AUTOTEST?1:ms*SPEED));
+let SPEED=1, AUTOTEST=false, FAST=false;
+const sleep=ms=>FAST?Promise.resolve():new Promise(r=>setTimeout(r,AUTOTEST?1:ms*SPEED));
 const rand=n=>Math.floor(Math.random()*n);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
 const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
@@ -845,7 +840,7 @@ function newGame(n,seats){
   G={run:RUN,n,manche:0,nManches:n,dealer:rand(n),
     players:Array.from({length:n},(_,i)=>({i,name:seats?seats[i].name:(i===0?'Toi':AI_NAMES[i-1]),human:seats?!!seats[i].human:(i===0&&!AUTOTEST),remote:seats?seats[i].remote||null:null,hand:[],piles:[],total:0,bonus:0,blind:false,blindNext:false,react:350+rand(700)})),
     montage:[],pending:[],trick:[],order:[],flags:{},leader:0,turn:null,ui:{mode:'idle'},logs:[],sceneWin:null};
-  G.sceneDeck=shuffle(SCENES.slice());G.active=G.sceneDeck.splice(0,n);
+  G.sceneDeck=shuffle(SCENES.slice());G.active=G.sceneDeck.splice(0,n+1);
 }
 const P=i=>G.players[i];
 const nm=i=>P(i).name;
@@ -893,86 +888,231 @@ function resolveTrick(trick,doublage){
 /* =========================================================
    IA
    ========================================================= */
-function keepScore(c){
-    if(c.kind==='special') return c.sid==='camion'?-2.5:c.sid==='transition'?1:c.sid==='babounia'?0.8:0.5;
-  if(isPerso(c)) return 0.6+c.value*0.06+(c.pid==='fanto'?-1:0);
-  const p=pts(c);return p<0?p-c.value*0.12:p+c.value*0.08;
+/* =========================================================
+   IA (v2) : comptage de cartes, estimation des plis, Scènes
+   ========================================================= */
+const AIS={};
+const RULES={joNoPerso:false,dubNoSelf:false};
+const brain=p=>AIS[P(p).ai||'v2']||AIS.v2;
+const FULL=makeDeck();
+const W={ /* poids réglables */
+  sceneBonus:3, oppScene:0.75, pUniq:0.3, pTwo:0.4, pMany:0.5, ownHeld:0.6, oppHeld:0.35,
+  liabCat:1.3, liabCat12:1.6, liabVoit:0.35, trumpKeep:0.12, noise:0.2,
+  cTrump:-0.6, cHigh:-0.9, cMid:0.1, cLow:0.4, pfHigh:0.25, pfLow:0.5, pfRich:0.8, dubWait:0.4,
+  kTrump:2.2, kCat:-2, kVoit:-0.7, kVoid:0.45, lamTop:1.5, lamOther:0.85, lamScale:1
+};
+function collScore(piles){let s=0;for(const c of piles)s+=pts(c);return s+collectionBonus(piles);}
+function aiCtx(p){
+  const taken=new Set();
+  for(const q of G.players) for(const c of q.piles) taken.add(c.id);
+  for(const c of (G.discard||[])) taken.add(c.id);
+  const mine=new Set(P(p).hand.map(c=>c.id));
+  const inTrick=new Set(G.trick.map(e=>e.card.id));
+  const unseen=FULL.filter(c=>!taken.has(c.id)&&!mine.has(c.id)&&!inTrick.has(c.id));
+  const est=G.players.map(q=>q.total+collScore(q.piles));
+  let top=-1,tv=-1e9;for(const q of G.players) if(q.i!==p&&est[q.i]>tv){tv=est[q.i];top=q.i;}
+  const base=1/(G.n-1);
+  const ctx={p,taken,mine,unseen,top,ev:{},cs:{},
+    lam:q=>base*W.lamScale*(q===top?W.lamTop:W.lamOther)};
+  return ctx;
 }
-function aiPass(p){return P(p).hand.slice().sort((a,b)=>keepScore(a)-keepScore(b)).slice(0,3);}
-function trickValue(cards){return cards.reduce((s,c)=>s+(c.card.sid==='camion'?0:pts(c.card)),0);}
-function pilePts(p,f){return P(p).piles.filter(f).reduce((s,c)=>s+pts(c),0);}
-function sceneGain(p,gain){const base=P(p).piles;return progressValue(base.concat(gain))-progressValue(base);}
-function threatGain(p,gain){let m=0;for(const q of G.players) if(q.i!==p) m=Math.max(m,sceneGain(q.i,gain));return m;}
-function evalMove(p,c,remaining){
-  if(c.sid==='doublage'){
-    if(G.trick.length===0) return -0.3;
-    const tv=trickValue(G.trick);
-    return 0.4+Math.abs(tv)*0.5+threatGain(p,G.trick.map(e=>e.card))*0.3;
-  }
-  if(c.sid==='transition'){
-    if(G.trick.length===0) return -0.6;
-    const tv=trickValue(G.trick);
-    const r=resolveTrick(G.trick,G.flags.doublage);
-    const deny=r.winner!==null&&r.winner!==p?threatGain(p,G.trick.map(e=>e.card))*0.5:0;
-    if(tv<0) return -tv*0.6-0.2+deny;
-    if(r.winner!==p) return Math.max(tv*0.3-0.3,0)+deny;
-    return -0.8;
-  }
-  const entry={p,card:c};
-  const sim=G.trick.concat([entry]);
-  const doub=false;
-  const res=resolveTrick(sim,doub);
-  const gainCards=res.cards.filter(x=>x.alive&&x.card.sid!=='camion').map(x=>x.card);
-  let tv=trickValue(res.cards.filter(x=>x.alive));
-  if(res.winner!==null){tv+=G.pending.reduce((s,x)=>s+pts(x),0);gainCards.push(...G.pending);}
-  let pWin=0;
-  if(res.winner===p){
-    if(remaining===0) pWin=1;
-    else{
-      const we=res.winEntry;
-      if(we) pWin=Math.max(0.05,Math.min(0.9,0.08+(we.card.color==='A'?11+we.val:we.val)*0.07-remaining*0.12));
-      else pWin=0.4;
+function sceneEV(q,piles,ctx){
+  let v=0;const ids=new Set(piles.map(c=>c.id));
+  for(const sc of G.active){
+    let pr=1,done=true;
+    for(const r of sc.reqs){
+      const n=r.n||1;let h=0;for(const c of piles) if(r.f(c)) h++;
+      if(h>=n) continue;
+      done=false;const miss=n-h;let avail=0,ctrl=0;
+      for(const c of FULL) if(r.f(c)&&!ids.has(c.id)&&!ctx.taken.has(c.id)){avail++;if(ctx.mine.has(c.id))ctrl++;}
+      if(avail<miss){pr=0;break;}
+      let pc=avail>=miss*3?W.pMany:avail>=miss*2?W.pTwo:W.pUniq;
+      if(avail-ctrl<miss) pc*=(q===ctx.p?W.ownHeld:W.oppHeld);
+      pr*=Math.pow(pc,miss);
     }
+    v+=(done?1:pr)*(sc.pts+W.sceneBonus);
   }
-  let u=pWin*(tv+sceneGain(p,gainCards));
-  if(res.winner!==null&&res.winner!==p){const g=sceneGain(res.winner,gainCards);u-=g*(remaining===0?1:0.6);}
-  const cp=c.sid==='camion'?0:pts(c);
-  const own=sceneGain(p,[c]);
-  u-=own*(1-pWin)*0.8;
-  if(cp<0&&own<1) u+=(-cp)*0.55*(1-pWin);
-  if(cp>0) u-=cp*0.45*(1-pWin);
-  if(c.kind==='num'&&cp<0) u+=c.value*0.03*(1-pWin);
-  if(c.kind==='num'&&cp>0&&pWin<0.3) u-=c.value*0.02;
-  if(isPerso(c)) u+=powerValue(p,c);
-  if(c.sid==='babounia') u+=G.montage.reduce((m,x)=>Math.max(m,pts(x)+sceneGain(p,[x])),0);
-  if(c.sid==='camion') u+=0.2;
-  if(c.sid==='doublage') u+=0.05;
-  for(const ef of res.effects){
-    if(ef.t==='stealStat'){if(ef.from===p)u-=pilePts(ef.from,isS);if(ef.to===p)u+=pilePts(ef.from,isS)+sceneGain(p,P(ef.from).piles.filter(isS));}
-    if(ef.t==='tableau'){if(ef.from===p)u-=1.5;if(ef.to===p)u+=1.5;}
-    if(ef.t==='stealHand'&&ef.from===p)u-=0.6;
-    if(ef.t==='blind'&&ef.p===p)u-=0.7;
-  }
-  return u+Math.random()*0.25;
+  return v;
 }
-function powerValue(p,c){
+function baseEV(q,ctx){if(ctx.ev[q]===undefined){ctx.ev[q]=sceneEV(q,P(q).piles,ctx);ctx.cs[q]=collScore(P(q).piles);}return ctx.ev[q];}
+/* ce que vaut, pour MOI, le fait que q reçoive ces cartes */
+function valFor(q,gain,ctx){
+  if(!gain.length) return 0;
+  const b=baseEV(q,ctx);const piles=P(q).piles.concat(gain);
+  const dp=collScore(piles)-ctx.cs[q],ds=sceneEV(q,piles,ctx)-b;
+  return q===ctx.p?dp+ds:-(ctx.lam(q)*dp+W.oppScene*ds);
+}
+function distribute(entries,taker){
+  const m={};const ro=entries.find(e=>e.card.pid==='rodrigo');
+  for(const e of entries){
+    if(e.card.sid==='camion') continue;
+    const to=(ro&&ro.p!==taker&&isS(e.card))?ro.p:taker;
+    (m[to]=m[to]||[]).push(e.card);
+  }
+  return m;
+}
+function outcomeU(entries,taker,ctx){
+  const m=distribute(entries,taker);let u=0;
+  for(const q in m) u+=valFor(+q,m[q],ctx);
+  return u;
+}
+function liab(c){return isC(c)?(c.value>=12?W.liabCat12:W.liabCat):isV(c)?W.liabVoit:0;}
+/* probabilité que q batte la carte gagnante w */
+function pBeat(q,w,led,ctx,rich){
+  const pl=P(q);const h=pl.hand.length;if(!h) return 0;
+  const U=Math.max(ctx.unseen.length,h);const f=Math.min(1,h/U);
+  const kv=G.voids&&G.voids[q]||{};
+  const L=ctx.unseen.filter(c=>c.color===led).length;
+  const pVoid=led==='A'?0:(kv[led]?1:Math.pow(1-f,L));
+  const shown=G.totemsShown;
+  const trumpsQ=shown?pl.hand.filter(c=>c.color==='A'):null;
+  const hasT=min=>{
+    if(shown) return trumpsQ.some(c=>c.value>min)?1:0;
+    if(kv.noTrump) return 0;
+    const T=ctx.unseen.filter(c=>c.color==='A'&&c.value>min).length;
+    return 1-Math.pow(1-f,T);
+  };
+  if(w.color==='A'){
+    if(led==='A') return hasT(w.value)*0.6;
+    return pVoid*hasT(w.value)*0.75;
+  }
+  const H=ctx.unseen.filter(c=>c.color===led&&c.value>w.value).length;
+  const pf=rich?W.pfRich:(w.value>=9?W.pfHigh:W.pfLow);
+  const pHigher=kv[led]?0:(1-Math.pow(1-f,H))*pf;
+  return Math.min(1,pHigher+pVoid*hasT(0));
+}
+function powerValue2(p,c,ctx,rem){
   const me=P(p);
-  if(c.pid==='joanne'){let m=0;for(const q of G.players) if(q.i!==p) for(const x of q.piles){const loss=progressValue(q.piles)-progressValue(q.piles.filter(y=>y!==x));m=Math.max(m,pts(x)+sceneGain(p,[x])+loss*0.7);}return m;}
-  if(c.pid==='darlene') return 0.8;
-  if(c.pid==='peintre') return 0.6;
-  if(c.pid==='agent'){const w=me.piles.filter(isC).sort((a,b)=>pts(a)-pts(b))[0];return w?-pts(w):0;}
+  if(c.pid==='joanne'){
+    let m=null;
+    for(const q of G.players) if(q.i!==p) for(const x of q.piles){
+      if(RULES.joNoPerso&&isPerso(x)) continue;
+      const rest=q.piles.filter(y=>y!==x);
+      const loss=ctx.lam(q.i)*(collScore(q.piles)-collScore(rest))+W.oppScene*(baseEV(q.i,ctx)-sceneEV(q.i,rest,ctx));
+      const u=valFor(p,[x],ctx)+loss;if(m===null||u>m)m=u;}
+    return m===null?0:m;
+  }
+  if(c.pid==='agent'){
+    const cats=me.piles.filter(isC);if(!cats.length) return 0;
+    let m=-1e9;const b=baseEV(p,ctx);
+    for(const x of cats){const rest=me.piles.filter(y=>y!==x);m=Math.max(m,collScore(rest)-ctx.cs[p]+sceneEV(p,rest,ctx)-b);}
+    return m;
+  }
+  if(c.pid==='darlene') return G.montage.length?0.7:0;
+  if(c.pid==='peintre') return 0.3;
+  if(c.pid==='flic') return 0.15;
+  if(c.pid==='rodrigo') return 0.3*rem;
+  if(c.pid==='copine'||c.pid==='fanto') return 0.05;
   return 0;
 }
-function aiMove(p,cards){
-  const idx=G.order.indexOf(p);
-  const remaining=G.order.slice(idx+1).filter(q=>P(q).hand.length>0).length;
-  let best=null,bu=-1e9;
-  for(const c of cards){const u=evalMove(p,c,remaining);if(u>bu){bu=u;best=c;}}
-  return best;
+function evalMove2(p,c,ctx,remList){
+  const F=G.flags,rem=remList.length;
+  const entries=G.trick.concat([{p,card:c}]);
+  const noise=Math.random()*W.noise;
+  const power=isPerso(c)?powerValue2(p,c,ctx,rem):0;
+  const avgRem=()=>{let s=0;for(const q of remList)s+=outcomeU(entries,q,ctx);return s/rem;};
+  /* pli annulé par une Transition */
+  if(c.sid==='transition'){
+    if(!G.trick.length) return -0.6+noise;
+    const cur=outcomeU(G.trick,resolveTrick(G.trick).winner,ctx);
+    return -cur-0.4+noise;
+  }
+  if(F.transition!==null&&F.transition!==undefined){
+    const cp=pts(c);
+    return liab(c)+(cp>0?0.15*cp:0)-(c.color==='A'?1.5+0.2*c.value:0)-(c.sid==='doublage'?2:c.sid==='babounia'?1.5:0)+power+noise;
+  }
+  /* Mauvais doublage */
+  if(c.sid==='doublage'){
+    if(!G.trick.length) return -0.5+noise;
+    let m=-1e9;for(const q of G.players) if(!(RULES.dubNoSelf&&q.i===p)) m=Math.max(m,outcomeU(entries,q.i,ctx));
+    return m-W.dubWait*rem+noise;
+  }
+  if(F.dub!=null){
+    const d=F.dub;let tot=0;for(const e of entries) if(e.card.sid!=='camion') tot+=pts(e.card);
+    let u;
+    if(tot>0) u=outcomeU(entries,d,ctx);
+    else{u=0;let k=0;for(const q of G.players) if(q.i!==d){u+=outcomeU(entries,q.i,ctx);k++;}u/=k;}
+    return u+liab(c)*0.5+power+noise;
+  }
+  const res=resolveTrick(entries);const led=ledColorOf(entries);
+  let tot=0;for(const e of entries) if(e.card.sid!=='camion') tot+=pts(e.card);
+  let u;
+  if(res.winner===p){
+    const w=c;
+    if(!rem) u=outcomeU(entries,p,ctx);
+    else{
+      let pW=1;for(const q of remList)pW*=1-pBeat(q,w,led,ctx,tot>=2);
+      const contrib=(w.color==='A'?W.cTrump:w.value>=11?W.cHigh:w.value>=9?W.cMid:W.cLow)*rem;
+      u=pW*(outcomeU(entries,p,ctx)+contrib)+(1-pW)*(avgRem()+liab(c));
+    }
+  }else{
+    const x=res.winner;
+    if(!rem) u=outcomeU(entries,x,ctx);
+    else{
+      const wc=res.winEntry?res.winEntry.card:entries[0].card;
+      let pH=1;for(const q of remList)pH*=1-pBeat(q,wc,led,ctx,tot>=2);
+      u=pH*outcomeU(entries,x,ctx)+(1-pH)*avgRem();
+    }
+    u+=liab(c);
+  }
+  if(c.color==='A') u-=W.trumpKeep*c.value;
+  if(c.sid==='babounia') u+=G.montage.length?Math.min(2.4,1+0.35*G.montage.length):0;
+  if(c.sid==='camion') u+=0.1;
+  return u+power+noise;
 }
-function aiPickOpp(p,cands){
-  return cands.slice().sort((a,b)=>(P(b).total+scoreOf(b).total)-(P(a).total+scoreOf(a).total))[0];
+function keepVal(c,hand){
+  let v;
+  if(c.color==='A') v=W.kTrump+0.2*c.value;
+  else if(c.kind==='special') v=({doublage:2.4,babounia:1.6,transition:1.4,camion:0.2})[c.sid];
+  else if(isPerso(c)) v=({joanne:2,agent:1,darlene:0.6,peintre:0.4})[c.pid]||0.5;
+  else if(isC(c)) v=W.kCat-(c.value>=12?0.6:0);
+  else if(isV(c)) v=W.kVoit-(c.value>=10?0.2:0);
+  else if(c.named) v=0.7;
+  else if(isT(c)) v=0.6;
+  else v=0.3;
+  if(hand&&c.color!=='A'){const k=hand.filter(x=>x.color===c.color).length;if(k<=2&&v<1.2) v-=W.kVoid;}
+  return v;
 }
+AIS.v2={
+  move(p,cards){
+    if(cards.length===1) return cards[0];
+    const ctx=aiCtx(p);const idx=G.order.indexOf(p);
+    const remList=G.order.slice(idx+1).filter(q=>P(q).hand.length>0);
+    let best=null,bu=-1e9;
+    for(const c of cards){const u=evalMove2(p,c,ctx,remList);if(u>bu){bu=u;best=c;}}
+    return best;
+  },
+  pass(p){const h=P(p).hand;return h.slice().sort((a,b)=>keepVal(a,h)-keepVal(b,h)).slice(0,3);},
+  give(p){const h=P(p).hand;return h.slice().sort((a,b)=>keepVal(a,h)-keepVal(b,h))[0];},
+  grab(p){const ctx=aiCtx(p);return G.montage.slice().sort((a,b)=>valFor(p,[b],ctx)-valFor(p,[a],ctx))[0];},
+  swap(p){
+    const h=P(p).hand;
+    const bestM=G.montage.slice().sort((a,b)=>keepVal(b)-keepVal(a))[0];
+    const worstH=h.slice().sort((a,b)=>keepVal(a,h)-keepVal(b,h))[0];
+    return keepVal(bestM)>keepVal(worstH,h)+0.3?{take:bestM,give:worstH}:null;
+  },
+  dub(p,cards){
+    const ctx=aiCtx(p);const entries=G.trick.slice();
+    let best=p,bu=-1e9;
+    for(const q of G.players){if(RULES.dubNoSelf&&q.i===p) continue;const u=outcomeU(entries,q.i,ctx)+(q.i===p?0.01:0);if(u>bu){bu=u;best=q.i;}}
+    return best;
+  },
+  steal(p){
+    const ctx=aiCtx(p);let pick=null,bu=-1e9;
+    for(const q of G.players) if(q.i!==p) for(const x of q.piles){
+      if(RULES.joNoPerso&&isPerso(x)) continue;
+      const rest=q.piles.filter(y=>y!==x);
+      const u=valFor(p,[x],ctx)+ctx.lam(q.i)*(collScore(q.piles)-collScore(rest))+W.oppScene*(baseEV(q.i,ctx)-sceneEV(q.i,rest,ctx));
+      if(u>bu){bu=u;pick={q:q.i,c:x};}}
+    return pick;
+  },
+  agent(p,cats){
+    const ctx=aiCtx(p);const me=P(p);let best=cats[0],bu=-1e9;
+    for(const x of cats){const rest=me.piles.filter(y=>y!==x);const u=collScore(rest)+sceneEV(p,rest,ctx);if(u>bu){bu=u;best=x;}}
+    return best;
+  },
+  target(p,opts){const ctx=aiCtx(p);const t=opts.find(q=>q.i===ctx.top);return (t||opts.slice().sort((a,b)=>b.hand.length-a.hand.length)[0]).i;}
+};
 
 /* =========================================================
    DÉROULEMENT
@@ -991,7 +1131,7 @@ async function runGame(){
 }
 async function playManche(){
   const deck=shuffle(makeDeck());
-  G.montage=[];G.discard=[];G.pending=[];G.trick=[];G.sceneWin=null;G.trumpBroken=false;G.totemsShown=false;
+  G.montage=[];G.discard=[];G.pending=[];G.trick=[];G.sceneWin=null;G.trumpBroken=false;G.totemsShown=false;G.voids={};
   if(G.manche>0&&G.sceneDeck.length){const nx=G.sceneDeck.shift();G.active.push(nx);log(`Nouvelle Scène culte révélée : « ${nx.name} ».`,'scn');}
   const per=({3:16,4:12,5:10})[G.n]||Math.floor(deck.length/G.n);
   for(const p of G.players){p.hand=deck.splice(0,per);p.piles=[];p.bonus=0;p.blind=false;p.blindNext=false;sortHand(p.hand);}
@@ -1009,7 +1149,7 @@ async function playManche(){
 async function passPhase(){
   const dir=G.manche%2===0?1:-1;
   const to=i=>(i+dir+G.n)%G.n;
-  const gifts=G.players.map(p=>p.human?null:aiPass(p.i));
+  const gifts=G.players.map(p=>p.human?null:brain(p.i).pass(p.i));
   await Promise.all(G.players.filter(p=>p.human).map(async p=>{gifts[p.i]=await passFor(p.i,to(p.i));}));
   alive();
   G.players.forEach((p,i)=>{p.hand=p.hand.filter(c=>!gifts[i].includes(c));});
@@ -1042,11 +1182,12 @@ async function playTrick(){
       log(`${pl.name} dort encore (éther) : carte tirée au hasard.`,'link');
       await sleep(700);
     }else if(pl.human) card=await moveFor(p,cards);
-    else{await sleep(750);card=aiMove(p,cards);}
+    else{await sleep(750);card=brain(p).move(p,cards);}
     alive();
     pl.blind=false;
     pl.hand=pl.hand.filter(c=>c!==card);
     const entry={p,card};
+    if(G.trick.length){const led0=ledColorOf(G.trick);if(led0&&card.color!==led0){const kv=G.voids[p]||(G.voids[p]={});kv[led0]=true;if(card.color!=='A')kv.noTrump=true;}}
     G.trick.push(entry);if(entry.card.color==='A')G.trumpBroken=true;
     log(`${pl.name} joue ${cardName(card)}.`,pl.human?'me':'');
     if(!pl.human&&isPerso(card)&&Math.random()<0.45) log(`${card.name} : « ${card.quote} »`);
@@ -1072,7 +1213,7 @@ async function babouniaGrab(p){
   if(!G.montage.length){log(`Hôtel La Babounia : le Montage est vide.`,'link');return;}
   let take;
   if(pl.human) take=await pickFor(p,'Hôtel La Babounia','Voici le Montage. Choisis la carte à poser dans ta collection :',G.montage,false);
-  else take=G.montage.slice().sort((a,b)=>(pts(b)+sceneGain(p,[b]))-(pts(a)+sceneGain(p,[a])))[0];
+  else take=brain(p).grab(p);
   G.montage.splice(G.montage.indexOf(take),1);pl.piles.push(take);
   log(`Hôtel La Babounia : ${pl.name} récupère ${cardName(take)} dans le Montage.`,'link');
   render();
@@ -1085,9 +1226,7 @@ async function babouniaSwap(p,who='Hôtel La Babounia'){
     take=await pickFor(p,who,'Voici le Montage. Choisis une carte à prendre (ou garde ta main).',G.montage,true,'Ne rien échanger');
     if(take) give=await pickFor(p,who,`Quelle carte de ta main déposes-tu au Montage à la place de ${cardName(take)} ?`,pl.hand,false);
   }else{
-    const bestM=G.montage.slice().sort((a,b)=>keepScore(b)+sceneGain(p,[b])-keepScore(a)-sceneGain(p,[a]))[0];
-    const worstH=pl.hand.slice().sort((a,b)=>keepScore(a)-keepScore(b))[0];
-    if(keepScore(bestM)+sceneGain(p,[bestM])>keepScore(worstH)+0.3){take=bestM;give=worstH;}
+    const sw=brain(p).swap(p);if(sw){take=sw.take;give=sw.give;}
   }
   if(take&&give){
     G.montage.splice(G.montage.indexOf(take),1);G.montage.push(give);
@@ -1101,14 +1240,7 @@ async function dubChoose(p,cards){
   if(pl.human){
     return await askFor(p,'Mauvais doublage','À qui attribues-tu ce pli ?',G.players.map(q=>({label:q.i===p?'Moi':q.name,value:q.i})),cards.length?`<div class="cards">${cards.map(c=>cardHTML(c,{mini:true})).join('')}</div>`:'');
   }
-  const tv=cards.reduce((s,c)=>s+(c.sid==='camion'?0:pts(c)),0);
-  let best=p,bu=-1e9;
-  for(const q of G.players){
-    const g=sceneGain(q.i,cards);
-    const u=q.i===p?tv+g:-(tv+g)*0.6-(q.i===p?0:0);
-    if(u>bu){bu=u;best=q.i;}
-  }
-  return best;
+  return brain(p).dub(p,cards);
 }
 async function joanneSwap(p,w){
   const pl=P(p),wh=P(w).hand;
@@ -1117,8 +1249,8 @@ async function joanneSwap(p,w){
   toastFor(p,`Micasso : tu pioches ${cardName(take)}`);
   let give;
   if(pl.human) give=await pickFor(p,'Micasso',`Tu as pioché ${cardName(take)}. Quelle carte donnes-tu à ${nm(w)} ?`,pl.hand,false);
-  else give=pl.hand.slice().sort((a,b)=>(keepScore(a)+sceneGain(p,[a])*0.3)-(keepScore(b)+sceneGain(p,[b])*0.3))[0];
-  pl.hand.splice(pl.hand.indexOf(give),1);wh.push(give);sortHand(wh);
+  else give=brain(p).give(p);
+  pl.hand.splice(pl.hand.indexOf(give),1);wh.push(give);sortHand(wh);if(G.voids){delete G.voids[p];delete G.voids[w];}
   toastFor(w,`Micasso : tu reçois ${cardName(give)}`);
   log(`Micasso : ${nm(p)} pioche une carte dans la main de ${nm(w)} et lui en rend une.`,'link');
   render();
@@ -1222,11 +1354,12 @@ async function winPower(we,won){
       if(!q.hand.length){gifts.push(null);continue;}
       let c;
       if(q.human) c=await pickFor(q.i,'Le flic infiltré',`Quelle carte donnes-tu à ${nm((q.i+1)%G.n)} ?`,q.hand,false);
-      else c=q.hand.slice().sort((a,b)=>(keepScore(a)+sceneGain(q.i,[a])*0.3)-(keepScore(b)+sceneGain(q.i,[b])*0.3))[0];
+      else c=brain(q.i).give(q.i);
       gifts.push(c);
     }
     G.players.forEach((q,k)=>{const c=gifts[k];if(!c)return;q.hand.splice(q.hand.indexOf(c),1);});
     G.players.forEach((q,k)=>{const c=gifts[k];if(!c)return;const to=P((k+1)%G.n);to.hand.push(c);sortHand(to.hand);toastFor(to.i,`Le flic : tu reçois ${cardName(c)}`);});
+    G.voids={};
     log('Le flic infiltré : chacun passe 1 carte de sa main à son voisin de gauche.','link');
   }
   if(pid==='copine'){
@@ -1240,7 +1373,7 @@ async function winPower(we,won){
     const opts=G.players.filter(q=>q.i!==p&&q.hand.length);
     if(!opts.length) log('Micasso : personne n\'a de cartes en main.','link');
     else{
-      const w=pl.human?await askFor(p,'Micasso','Dans la main de qui pioches-tu une carte ?',opts.map(q=>({label:`${q.name} (${q.hand.length} cartes)`,value:q.i}))):opts.slice().sort((a,b)=>b.hand.length-a.hand.length)[0].i;
+      const w=pl.human?await askFor(p,'Micasso','Dans la main de qui pioches-tu une carte ?',opts.map(q=>({label:`${q.name} (${q.hand.length} cartes)`,value:q.i}))):brain(p).target(p,opts);
       await joanneSwap(p,w);
     }
   }
@@ -1255,8 +1388,7 @@ async function winPower(we,won){
         const c=await pickFor(p,'Joanne',`Quelle carte prends-tu dans la collection de ${nm(target)} ?`,P(target).piles,false);
         pick={q:target,c};
       }else{
-        let bu=-1e9;
-        for(const o of opts){const u=pts(o.c)+sceneGain(p,[o.c])+(progressValue(P(o.q).piles)-progressValue(P(o.q).piles.filter(x=>x!==o.c)))*0.7;if(u>bu){bu=u;pick=o;}}
+        pick=brain(p).steal(p);
       }
       P(pick.q).piles.splice(P(pick.q).piles.indexOf(pick.c),1);pl.piles.push(pick.c);
       log(`Joanne : ${pl.name} confisque ${cardName(pick.c)} dans la collection de ${nm(pick.q)}.`,'link');
@@ -1268,7 +1400,7 @@ async function winPower(we,won){
     else{
       let c;
       if(pl.human) c=cs.length===1?cs[0]:await pickFor(p,'Contrôle du port','Défausse 1 Catamaran de ta collection :',cs,false);
-      else{const keepGiant=sceneState(pl.piles,SCENES.find(x=>x.sid==='controle')).have>=1;c=cs.filter(x=>!(keepGiant&&x.named)).sort((x,y)=>pts(x)-pts(y))[0]||cs[0];}
+      else c=brain(p).agent(p,cs);
       pl.piles.splice(pl.piles.indexOf(c),1);G.discard.push(c);
       log(`Contrôle du port : ${pl.name} défausse ${cardName(c)} de sa collection.`,'link');
     }
@@ -1321,7 +1453,7 @@ function pickCard(title,text,cards,optional,skipLabel='Passer'){
 function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display='none',2600);}
 function humanPass(toI){return new Promise(res=>{G.ui={mode:'pass',sel:[],toI,done:res};render();});}
 function humanMove(cards){
-  if(AUTOTEST) return Promise.resolve(aiMove(0,cards));
+  if(AUTOTEST) return Promise.resolve(brain(0).move(0,cards));
   return new Promise(res=>{G.ui={mode:'play',legal:new Set(cards.map(c=>c.id)),done:res};render();});
 }
 function onHandClick(id){
@@ -1414,7 +1546,7 @@ function threatOf(p){
   return null;
 }
 function render(){
-  if(!G)return;
+  if(!G||FAST)return;
   $('#hinfo').textContent=`Manche ${G.manche+1}/${G.nManches} · Montage : ${G.montage.length} cartes${G.discard&&G.discard.length?` · Défausse : ${G.discard.length}`:''}`;
   $('#opps').innerHTML=G.players.filter(p=>p.i!==ME).map(p=>{const th=threatOf(p.i);return `<div class="opp${G.turn===p.i?' turn':''}">
     <div class="nm">${p.name}${G.leader===p.i&&!G.trick.length?'<span class="tag">entame</span>':''}${p.blindNext||p.blind?'<span class="tag">endormi·e</span>':''}</div>
@@ -1472,6 +1604,7 @@ function renderScenes(){
   }).join('')+`<div class="sreserve">${G.sceneDeck.length?`${G.sceneDeck.length} Scène${G.sceneDeck.length>1?'s':''} en réserve`:'Plus de Scène en réserve'}</div>`;
 }
 function renderLog(){
+  if(FAST)return;
   const el=$('#loglines');if(!el)return;
   el.innerHTML=G.logs.map(l=>`<div class="${l.cls}">${esc(l.t)}</div>`).join('');
   el.scrollTop=el.scrollHeight;
@@ -1528,7 +1661,7 @@ function rulesHTML(){
   <li>Camion ! −3, Personnages et autres spéciales 0.</li>
 </ul>
   <h3>Scènes cultes</h3>
-  <p>Il y a 10 Scènes cultes. En début de partie, on en mélange les tuiles et on en révèle autant qu'il y a de joueurs ; seules les Scènes révélées comptent. Au début de chaque manche suivante, on en révèle une nouvelle. Une Scène réalisée est retirée du jeu.</p>
+  <p>Il y a 10 Scènes cultes. En début de partie, on en mélange les tuiles et on en révèle une de plus que le nombre de joueurs (4, 5 ou 6) ; seules les Scènes révélées comptent. Au début de chaque manche suivante, on en révèle une nouvelle. Une Scène réalisée est retirée du jeu.</p>
   <p>Dès qu'une collection réunit une Scène révélée, la manche s'arrête : son auteur marque les PV de la Scène (selon sa difficulté et la valeur des cartes qu'elle oblige à ramasser), puis <b>tout le monde</b> compte sa collection, auteur compris.</p>
   <h3>Fin de partie</h3><p>On joue autant de manches qu'il y a de joueurs. Le plus haut total gagne.</p>
   <table><tr><th>Scène culte</th><th>Il faut réunir</th><th>PV</th></tr>${SCENES.slice().sort((a,b)=>a.pts-b.pts).map(s=>`<tr><td><span class="sicon inl">${SICON[s.sid]}</span> ${s.name}</td><td>${s.reqs.map(r=>r.l).join(' + ')}</td><td>${starInl(s.pts)}</td></tr>`).join('')}</table>
@@ -1665,14 +1798,14 @@ function snapshot(s){
 /* routage des décisions */
 async function moveFor(i,cards){
   if(!isRemote(i)) return humanMove(cards);
-  const id=await rpc(i,'move',{legal:cards.map(c=>c.id)},()=>aiMove(i,cards).id);
-  return cards.find(c=>c.id===id)||aiMove(i,cards);
+  const id=await rpc(i,'move',{legal:cards.map(c=>c.id)},()=>brain(i).move(i,cards).id);
+  return cards.find(c=>c.id===id)||brain(i).move(i,cards);
 }
 async function passFor(i,toI){
   if(!isRemote(i)) return humanPass(toI);
-  const ids=await rpc(i,'pass',{toI,toName:nm(toI)},()=>aiPass(i).map(c=>c.id));
+  const ids=await rpc(i,'pass',{toI,toName:nm(toI)},()=>brain(i).pass(i).map(c=>c.id));
   const cs=ids.map(id=>P(i).hand.find(c=>c.id===id)).filter(Boolean);
-  return cs.length===3?cs:aiPass(i);
+  return cs.length===3?cs:brain(i).pass(i);
 }
 async function pickFor(i,title,text,cards,optional,skipLabel='Passer'){
   if(!isRemote(i)) return pickCard(title,text,cards,optional,skipLabel);
@@ -1925,7 +2058,7 @@ function tutoSteps(){
    {t:'Les cartes spéciales',h:`<p>Le 1 de chaque couleur est une carte spéciale : faible dans le pli, mais avec un effet puissant.</p>
      ${row(d.filter(c=>c.kind==='special'))}
      <p>Attention au <b>Camion !</b> : quand il tombe, tout le monde crie « Camion ! » et le dernier le récupère (−3).</p>`},
-   {t:'Les Scènes cultes',h:`<p>Des tuiles Scène culte sont révélées en début de partie (une par joueur), puis une de plus à chaque manche. Elles s'affichent à droite de l'écran.</p>
+   {t:'Les Scènes cultes',h:`<p>Des tuiles Scène culte sont révélées en début de partie (une de plus que le nombre de joueurs), puis une nouvelle à chaque manche. Elles s'affichent à droite de l'écran.</p>
      <div class="scene" style="max-width:420px;margin:8px auto">${(()=>{const reqs=sc.reqs.map(r=>{const m=d.filter(r.f);return m.length===1?`<span class="rq uniq" style="--rc:${COLORS[m[0].color].bg2};--rt:${m[0].color==='J'?'#3a2400':'#fff'}"><b class="rqn">${m[0].value}</b> ${r.l}</span>`:`<span class="rq">${r.l}</span>`;}).join(' ');return `<span class="sright">${starInl(sc.pts)}</span><span class="sicon inl">${SICON[sc.sid]}</span><b>${sc.name}</b><div class="req">${reqs}</div>`;})()}</div>
      <p>Dès qu'une collection réunit toutes les cartes d'une Scène, <b>clap de fin</b> : la manche s'arrête net, son auteur empoche le bonus (de 6 à 15 PV), puis tout le monde compte sa collection.</p>`},
    {t:'Une manche',h:`<ol>
