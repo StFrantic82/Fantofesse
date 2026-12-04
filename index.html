@@ -405,7 +405,7 @@ body.printmode::before,body.printmode::after{display:none!important}
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:14px">
         <div class="mainbtns"><button class="big pink" id="start">♥ Plaisir solitaire<small>contre les IA</small></button><button class="big pink alt" id="onlineT">♥ Partie fine<small>en ligne, entre amis</small></button></div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="ghost" id="tutoT">Tutoriel</button><button class="ghost" id="pnpT">Print &amp; Play (PDF)</button><button class="ghost" id="rulesT">Les règles</button><button class="ghost" id="cardsT">Les cartes</button></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="ghost" id="tutoT">Tutoriel</button><button class="ghost" id="pnpT">Print &amp; Play (PDF)</button><button class="ghost" id="rulesT">Les règles</button><button class="ghost" id="czT">Version « Coupez ! » (épurée)</button><button class="ghost" id="cardsT">Les cartes</button></div>
       </div>
       <p class="credit">D'après <i>2 sœurs à en (bip)er</i> (Art of Love, 1998) et <a href="https://www.nanarland.com/chroniques/aux-portes-du-nanar/erotique/2-soeurs-a-en-bip-er.html" target="_blank" rel="noopener">sa chronique sur Nanarland</a>. Cartes dessinées pour ce jeu.</p>
     </div>
@@ -481,6 +481,8 @@ const EXTRAS={
 const NAMED_BY={J:{type:'tab',name:'Le tableau flamand'},G:{type:'stat',name:'La statuette préférée de Rodrigo'},B:{type:'cat',name:'Le catamaran géant'},R:{type:'voit',name:'La 6-roues de Marrakech'}}; // la 2e carte de ce type dans la couleur
 const NAMED_FX={'Le tableau flamand':'Collection : {*1} par Tableau.','La statuette préférée de Rodrigo':'Collection : {*1} par Statuette.','Le catamaran géant':'Collection : {*1} par Catamaran.','La 6-roues de Marrakech':'Collection : {*1} par Voiture.'};
 const PTS={tab:[2,0],voit:[-1,0],stat:[1,0],totem:[-3,0],cat:[-2,0]}; // [normal, nommée]
+const CZ=/coupez/i.test(location.pathname)||/[?&]coupez/.test(location.search); /* variante « Coupez ! » */
+const CZ_BONUS=5;const CZR={back:n=>n>=5,sink:4,deal:{3:12,4:12,5:10}};
 const PERSOS=[
   {pid:'fanto',value:10,name:'Fantofesse',short:'Fantofesse',power:'Tous révèlent leurs Totems en main.',quote:'Sur ce tableau, je vois ma famille. Et le soleil.'},
   {pid:'peintre',value:4,name:'Micasso',short:'Micasso',power:'Pioche 1 carte chez un joueur, rends-en 1.',quote:'Je suis moi.'},
@@ -727,6 +729,25 @@ const ART={
    CARTES
    ========================================================= */
 const RULES={secret:true,nScenes:2,joSwap:false,joFilter:c=>isS(c)||isPerso(c),dubNoSelf:true,colorTrump:true,noTrump:true,totemVal:13,dealTotems:false};
+if(CZ){
+  const NEED={
+    peintre:['Le vernissage','vernissage',[{l:'3 Tableaux',f:isT,n:3}]],
+    joanne:['Le coup de téléphone','telephone',[{l:'3 Voitures',f:isV,n:3}]],
+    darlene:['Tu veux voir le totem magique ?','totem',[{l:'2 Totems magiques',f:isTotem,n:2}]],
+    agent:['Contrôle au port','controle',[{l:'3 Catamarans',f:isC,n:3}]],
+    fanto:['Le casse du siècle','casse',[{l:'2 Tableaux',f:isT,n:2},{l:'2 Statuettes',f:isS,n:2}]],
+    flic:['Affaire classée','affaire',[{l:'2 autres Personnages',f:c=>isPerso(c)&&c.pid!=='flic',n:2}]],
+    copine:['Dîner chez Rodrigo','diner',[{l:'2 Statuettes',f:isS,n:2},{l:'1 Voiture',f:isV}]],
+    rodrigo:['Mes statuettes !','portrait',[{l:'3 Statuettes',f:isS,n:3}]]};
+  PTS.tab=[3,3];PTS.stat=[2,2];
+  SCENES.length=0;
+  for(const p of PERSOS){const n=NEED[p.pid];p.power='Scène : '+n[2].map(r=>r.l).join(' + ')+'.';SICON[p.pid]=SICON[n[1]];
+    SCENES.push({sid:p.pid,pts:CZ_BONUS,name:n[0],reqs:[{l:p.short,f:pidIs(p.pid)},...n[2]]});}
+  const FX={babounia:'Vaut +3 PV.',camion:'Vaut −3 PV.',doublage:'Rôles inversés : le figurant choisit en premier.',transition:'Personne ne prend rien : tout le pli est défaussé.'};
+  for(const sp of SPECIALS) sp.effect=FX[sp.sid];
+  for(const k in NAMED_FX) NAMED_FX[k]='';
+  RULES.secret=false;RULES.nScenes=0;
+}
 const isTrump=c=>RULES.noTrump?false:RULES.colorTrump?(!!G&&c.color===G.trump):c.color==='A';
 const TC=()=>RULES.colorTrump?(G&&G.trump):'A';
 function makeDeck(){
@@ -752,7 +773,7 @@ function pts(c){
     if(c.type==='perso') return 0;
     return PTS[c.type][c.named?1:0];
   }
-  return c.sid==='camion'?-3:0;
+  return c.sid==='camion'?-3:(CZ&&c.sid==='babounia'?3:0);
 }
 function cardName(c){
   if(c.kind==='special') return c.name;
@@ -848,7 +869,7 @@ function newGame(n,seats){
   G={run:RUN,n,manche:0,nManches:n,dealer:rand(n),
     players:Array.from({length:n},(_,i)=>({i,name:seats?seats[i].name:(i===0?'Toi':AI_NAMES[i-1]),human:seats?!!seats[i].human:(i===0&&!AUTOTEST),remote:seats?seats[i].remote||null:null,hand:[],piles:[],total:0,bonus:0,blind:false,blindNext:false,react:350+rand(700)})),
     montage:[],pending:[],trick:[],order:[],flags:{},leader:0,turn:null,ui:{mode:'idle'},logs:[],sceneWin:null};
-  G.sceneDeck=shuffle(SCENES.slice());G.active=RULES.nScenes?[]:G.sceneDeck.splice(0,n+1);G.secret=null;
+  G.sceneDeck=CZ?[]:shuffle(SCENES.slice());G.active=CZ?SCENES.slice():RULES.nScenes?[]:G.sceneDeck.splice(0,n+1);G.secret=null;G.sunk=null;
 }
 const P=i=>G.players[i];
 const nm=i=>P(i).name;
@@ -900,7 +921,7 @@ function resolveTrick(trick,doublage){
    IA (v2) : comptage de cartes, estimation des plis, Scènes
    ========================================================= */
 const AIS={};
-const brain=p=>AIS[P(p).ai||'v2']||AIS.v2;
+const brain=p=>AIS[P(p).ai||(CZ?'cz':'v2')]||AIS.v2;
 let FULL=makeDeck();
 const W={ /* poids réglables */
   sceneBonus:3, oppScene:0.75, pUniq:0.3, pTwo:0.4, pMany:0.5, ownHeld:0.6, oppHeld:0.35,
@@ -1126,6 +1147,82 @@ AIS.v2={
   target(p,opts){const ctx=aiCtx(p);const t=opts.find(q=>q.i===ctx.top);return (t||opts.slice().sort((a,b)=>b.hand.length-a.hand.length)[0]).i;}
 };
 
+/* ---------- IA de la variante « Coupez ! » ---------- */
+const WZ={done:14,hasP:1.2,prog:3.5,noP:1.6,sink:12,cat2:2.2,spite:0.7,hold:0.8,stay:0.35,unkC:0.4,unkR:-0.9};
+function czSceneVal(q,piles){
+  let best=0;const cats=piles.filter(isC).length;
+  for(const sc of SCENES){
+    const s=sceneState(piles,sc);const hasP=piles.some(sc.reqs[0].f);let v;
+    if(s.done) v=WZ.done;
+    else{const items=s.have-(hasP?1:0),need=s.need-1;
+      if(hasP) v=WZ.hasP+WZ.prog*items/need;
+      else{const taken=G.players.some(x=>x.i!==q&&x.piles.some(sc.reqs[0].f))||G.discard.some(sc.reqs[0].f);v=taken?0:WZ.noP*items/need;}}
+    if(v>best) best=v;
+  }
+  return best-(cats>=CZR.sink?WZ.sink:cats===CZR.sink-1?WZ.cat2:0);
+}
+function czU(q,piles){let s=0;for(const c of piles)s+=pts(c);return s+czSceneVal(q,piles);}
+function czGain(q,c){const pl=P(q).piles;return czU(q,pl.concat([c]))-czU(q,pl);}
+AIS.cz={
+  own(p,cards,other){
+    let best=cards[0],bu=-1e9;
+    for(const c of cards){
+      let u=czGain(p,c);
+      if(other!=null){let m=1e9;for(const x of cards) if(x!==c) m=Math.min(m,czGain(other,x));if(m<1e9) u-=WZ.spite*m;}
+      if(u>bu){bu=u;best=c;}
+    }
+    return best;
+  },
+  give(p,rest,other){let best=rest[0],bu=1e9;for(const x of rest){const u=czGain(other,x);if(u<bu){bu=u;best=x;}}return best;},
+  move(p,cards){
+    if(cards.length===1) return cards[0];
+    const seen=new Set();
+    for(const q of G.players) for(const c of q.piles) seen.add(c.id);
+    for(const c of G.discard) seen.add(c.id);
+    for(const e of G.trick) seen.add(e.card.id);
+    for(const c of P(p).hand) seen.add(c.id);
+    const unseen=FULL.filter(c=>!seen.has(c.id));
+    const rem=G.order.slice(G.order.indexOf(p)+1);
+    const remCards=rem.reduce((a,q)=>a+P(q).hand.length,0);
+    const frac=unseen.length?Math.min(1,remCards/unseen.length):0;
+    let best=null,bu=-1e9;
+    for(const c of cards){
+      const trick=G.trick.concat([{p,card:c}]);const tc=trick.map(e=>e.card);
+      const {w,fig}=czRoles(trick);const led=ledColorOf(trick);
+      const swap=G.flags.swap||c.sid==='doublage';
+      let u;
+      if(G.flags.transition!=null) u=-c.value*0.05;
+      else if(c.sid==='transition') u=-0.3;
+      else{
+        let pW=0,pF=0;
+        if(w===p){
+          const h=unseen.filter(x=>x.color===led&&x.value>c.value).length;
+          pW=rem.length?Math.pow(1-frac*WZ.hold,h):1;
+          const lowest=trick.every(e=>e.p===p||e.card.value>c.value);
+          if(lowest&&trick.length>1) pF=(1-pW)*0.7;
+        }else if(fig===p){
+          const l=unseen.filter(x=>x.value<c.value).length;
+          pF=rem.length?Math.pow(1-frac*WZ.stay,l):1;
+        }
+        let mx=-1e9,mn=1e9;for(const x of tc){const g=czGain(p,x);if(g>mx)mx=g;if(g<mn)mn=g;}
+        if(rem.length){mx=Math.max(mx,WZ.unkC);mn=Math.min(mn,WZ.unkR);}
+        if(CZR.back(G.n)&&tc.length+rem.length>=3){const m2=rem.length?Math.min(mn,WZ.unkR):mn;mx+=0.6*m2;}
+        const pc=swap?pF:pW,pr=swap?pW:pF;
+        u=pc*mx+pr*mn-c.value*0.02*(1-pW)+((c.value<=4&&pr<0.2)?0.5:0);
+      }
+      if(u>bu){bu=u;best=c;}
+    }
+    return best;
+  },
+  pass(p){
+    const k=c=>c.sid==='transition'||c.sid==='doublage'?20:c.sid==='camion'?-1:c.value;
+    return P(p).hand.slice().sort((a,b)=>k(a)-k(b)).slice(0,3);
+  }
+};
+AIS.czr={
+  own(p,cards){return cards[rand(cards.length)];},give(p,rest){return rest[rand(rest.length)];},
+  move(p,cards){return cards[rand(cards.length)];},pass(p){return shuffle(P(p).hand.slice()).slice(0,3);}
+};
 /* =========================================================
    DÉROULEMENT
    ========================================================= */
@@ -1143,14 +1240,14 @@ async function runGame(){
 }
 async function playManche(){
   const deck=shuffle(makeDeck());
-  G.montage=[];G.discard=[];G.pending=[];G.trick=[];G.sceneWin=null;G.trumpBroken=false;G.totemsShown=false;G.voids={};
+  G.montage=[];G.discard=[];G.pending=[];G.trick=[];G.sceneWin=null;G.sunk=null;G.trumpBroken=false;G.totemsShown=false;G.voids={};
   if(RULES.nScenes){
     if(G.secret){const left=G.players.filter(q=>G.secret[q.i]).map(q=>`${q.name} : « ${G.secret[q.i].name} »`);if(left.length)log(`Scènes secrètes de la manche précédente — ${left.join(' · ')}.`,'scn');for(const sc of G.secret) if(sc) G.sceneDeck.push(sc);G.sceneDeck=shuffle(G.sceneDeck);}
     G.secret=null;
     while(G.active.length<RULES.nScenes&&G.sceneDeck.length){const nx=G.sceneDeck.shift();G.active.push(nx);if(G.manche>0)log(`Nouvelle Scène culte révélée : « ${nx.name} ».`,'scn');}
     if(RULES.secret){G.secret=G.players.map(()=>G.sceneDeck.length?G.sceneDeck.shift():null);log('Chacun reçoit une Scène culte secrète.','scn');}
   }else if(G.manche>0&&G.sceneDeck.length){const nx=G.sceneDeck.shift();G.active.push(nx);log(`Nouvelle Scène culte révélée : « ${nx.name} ».`,'scn');}
-  const per=({3:16,4:12,5:10})[G.n]||Math.floor(deck.length/G.n);
+  const per=(CZ?CZR.deal:{3:16,4:12,5:10})[G.n]||Math.floor(deck.length/G.n);
   const gotT={};
   if(RULES.dealTotems&&!RULES.colorTrump){
     const tots=deck.filter(c=>c.color==='A').sort((a,b)=>b.value-a.value);
@@ -1167,8 +1264,8 @@ async function playManche(){
   await passPhase();alive();
   G.leader=(G.dealer+1)%G.n;
   log(`${you(G.leader)?'Tu entames':nm(G.leader)+' entame'} le premier pli.`,'sys');
-  while(G.players.some(p=>p.hand.length)&&!G.sceneWin){await playTrick();alive();}
-  if(G.sceneWin){for(const p of G.players){G.montage.push(...p.hand);p.hand=[];}}
+  while(G.players.some(p=>p.hand.length)&&!G.sceneWin&&G.sunk==null){await playTrick();alive();}
+  if(G.sceneWin||G.sunk!=null){for(const p of G.players){G.montage.push(...p.hand);p.hand=[];}}
   if(G.pending.length){G.montage.push(...G.pending);G.pending=[];}
   render();
 }
@@ -1227,6 +1324,11 @@ async function playTrick(){
 }
 async function onPlay(entry){
   const c=entry.card,pl=P(entry.p),F=G.flags;
+  if(CZ){
+    if(c.sid==='doublage'){F.swap=true;log('Mauvais doublage : rôles inversés, le figurant choisira en premier.','link');}
+    if(c.sid==='transition'){F.transition=entry.p;log('Transition ! Personne ne prendra rien dans ce pli.','link');}
+    render();return;
+  }
   if(isPerso(c)&&c.pid!=='john') await winPower(entry,null);
   if(c.sid==='doublage'){F.dub=entry.p;log(`Mauvais doublage : ${nm(entry.p)} décidera à qui va ce pli.`,'link');}
   if(c.sid==='transition'){F.transition=entry.p;log('Transition ! Le pli se joue jusqu’au bout… puis personne ne le gagnera.','link');}
@@ -1281,7 +1383,64 @@ async function joanneSwap(p,w){
   log(`Micasso : ${nm(p)} pioche une carte dans la main de ${nm(w)} et lui en rend une.`,'link');
   render();
 }
+function czRoles(trick){
+  const w=resolveTrick(trick,false).winner;let fig=null;
+  for(const e of trick) if(e.p!==w&&(!fig||e.card.value<fig.card.value)) fig=e;
+  return {w,fig:fig?fig.p:null};
+}
+async function finishTrickCZ(){
+  const F=G.flags;const cards=G.trick.map(e=>e.card);
+  if(F.transition!=null){
+    G.discard.push(...cards);log('Transition : tout le pli est défaussé.','win');
+    G.leader=G.trick[0].p;await sleep(900);G.trick=[];render();return;
+  }
+  const {w,fig}=czRoles(G.trick);
+  const first=F.swap&&fig!=null?fig:w, second=first===w?fig:w;
+  log(`Premier rôle : ${nm(w)}${fig!=null?` · figurant : ${nm(fig)}`:''}.`,'win');
+  G.roles={w,fig};render();
+  let own,give=null;
+  if(P(first).human) own=await pickFor(first,first===w?'Premier rôle !':'Rôles inversés !','Quelle carte du pli prends-tu dans ta collection ?',cards,false);
+  else{await sleep(700);own=brain(first).own(first,cards,second);}
+  alive();
+  P(first).piles.push(own);log(`${you(first)?'Tu prends':nm(first)+' prend'} ${cardName(own)}.`,'win');render();
+  const rest=cards.filter(c=>c!==own);
+  if(second!=null&&rest.length){
+    if(P(first).human) give=await pickFor(first,`Une carte pour ${nm(second)}`,`Quelle carte du pli donnes-tu à ${nm(second)} ?`,rest,false);
+    else{await sleep(600);give=brain(first).give(first,rest,second);}
+    alive();
+    P(second).piles.push(give);log(`${you(first)?'Tu donnes':nm(first)+' donne'} ${cardName(give)} à ${nm(second)}.`,'link');
+    toastFor(second,`${nm(first)} te donne ${cardName(give)}`);
+  }
+  let rest2=rest.filter(c=>c!==give);
+  if(CZR.back(G.n)&&second!=null&&rest2.length){
+    let back;
+    if(P(second).human) back=await pickFor(second,`Une carte pour ${nm(first)}`,`Quelle carte du pli refiles-tu à ${nm(first)} ?`,rest2,false);
+    else{await sleep(600);back=brain(second).give(second,rest2,first);}
+    alive();
+    P(first).piles.push(back);log(`${you(second)?'Tu refiles':nm(second)+' refile'} ${cardName(back)} à ${nm(first)}.`,'link');
+    toastFor(first,`${nm(second)} te refile ${cardName(back)}`);
+    rest2=rest2.filter(c=>c!==back);
+  }
+  G.discard.push(...rest2);
+  G.leader=w;G.roles=null;render();await sleep(900);G.trick=[];G.res=null;render();
+  await sceneCheck(first);
+  if(!G.sceneWin){
+    const sk=G.players.find(q=>q.piles.filter(isC).length>=CZR.sink);
+    if(sk){
+      G.sunk=sk.i;log(`≈ NAUFRAGE : ${nm(sk.i)} a ${CZR.sink} Catamarans ! La manche s'arrête.`,'scn');render();
+      if(!AUTOTEST) await new Promise(res=>{
+        openModal(`<div class="clap"><h2>Naufrage !</h2><p>${you(sk.i)?'Tu as':esc(nm(sk.i))+' a'} ${CZR.sink} Catamarans dans sa collection.</p>
+          <div class="cards" style="justify-content:center">${sk.piles.filter(isC).map(c=>cardHTML(c,{mini:true})).join('')}</div>
+          <p>La manche s'arrête : ${you(sk.i)?'tu ne marques':esc(nm(sk.i))+' ne marque'} que ses cartes négatives. Les autres marquent toute leur collection.</p>
+          <div class="btns" style="justify-content:center"><button class="pink" id="okc">Voir les scores</button></div></div>`);
+        netModal($('#mbox').innerHTML.replace(/<div class="btns"[\s\S]*?<\/div><\/div>$/,'</div>'));
+        $('#okc').onclick=()=>{closeModal();res();};
+      });
+    }
+  }
+}
 async function finishTrick(){
+  if(CZ) return finishTrickCZ();
   const F=G.flags;
   const cam=G.trick.find(e=>e.card.sid==='camion');
   if(cam) P(F.camionTaker).piles.push(cam.card);
@@ -1359,13 +1518,13 @@ async function sceneCheck(first){
   if(!w) return;
   G.sceneWin=w;
   log(`★ SCÈNE CULTE : « ${w.sc.name} » pour ${nm(w.p)} ! Clap de fin, la manche s'arrête.`,'scn');
-  if(G.secret&&G.secret[w.p]===w.sc){G.secret[w.p]=null;log(`C'était sa Scène secrète !`,'scn');}else G.active.splice(G.active.indexOf(w.sc),1);
+  if(CZ){}else if(G.secret&&G.secret[w.p]===w.sc){G.secret[w.p]=null;log(`C'était sa Scène secrète !`,'scn');}else G.active.splice(G.active.indexOf(w.sc),1);
   render();
   if(!AUTOTEST) await new Promise(res=>{
     openModal(`<div class="clap"><h2>Clap de fin !</h2><div class="scn gold-text">« ${w.sc.name} »</div>
       <p>${you(w.p)?'Tu réunis':esc(nm(w.p))+' réunit'} ${w.sc.reqs.map(r=>r.l).join(', ')}.</p>
       <div class="cards" style="justify-content:center">${P(w.p).piles.filter(c=>w.sc.reqs.some(r=>r.f(c))).slice(0,6).map(c=>cardHTML(c,{mini:true})).join('')}</div>
-      <p>La manche s'arrête : ${starInl(w.sc.pts)} pour ${you(w.p)?'toi':esc(nm(w.p))}. Tout le monde compte sa collection, lui compris.</p>
+      <p>${CZ?`Coupez ! ${you(w.p)?'Tu es le seul':esc(nm(w.p))+' est le seul'} à marquer sa collection, plus ${starInl(w.sc.pts)}. Les autres ne gardent que leurs cartes négatives.`:`La manche s'arrête : ${starInl(w.sc.pts)} pour ${you(w.p)?'toi':esc(nm(w.p))}. Tout le monde compte sa collection, lui compris.`}</p>
       <div class="btns" style="justify-content:center"><button class="pink" id="okc">Voir les scores</button></div></div>`);
     netModal($('#mbox').innerHTML.replace(/<div class="btns"[\s\S]*?<\/div><\/div>$/,'</div>'));
     $('#okc').onclick=()=>{closeModal();res();};
@@ -1442,6 +1601,7 @@ function namedDetail(piles){
   return out;
 }
 function collectionBonus(piles){
+  if(CZ) return 0;
   const has=f=>piles.some(f);let b=0;
   for(const t of ['tab','stat','cat','voit']) if(has(c=>c.type===t&&c.named)) b+=piles.filter(c=>c.type===t).length;
   return b;
@@ -1449,6 +1609,12 @@ function collectionBonus(piles){
 function scoreOf(i){
   const p=P(i);
   const author=G.sceneWin&&G.sceneWin.p===i;
+  if(CZ){
+    let pos=0,neg=0;for(const c of p.piles){const v=pts(c);if(v>0)pos+=v;else neg+=v;}
+    const keep=G.sceneWin?author:(G.sunk!=null?G.sunk!==i:true);
+    const scene=author?CZ_BONUS:0;
+    return {cards:(keep?pos:0)+neg,bonus:0,scene,total:(keep?pos:0)+neg+scene};
+  }
   let cards=0;for(const c of p.piles) cards+=pts(c);
   const bonus=collectionBonus(p.piles)+p.bonus;
   const scene=author?G.sceneWin.sc.pts:0;
@@ -1526,10 +1692,10 @@ async function showScores(){
   const best=Math.max(...G.players.map(p=>p.total));
   const final=G.manche>=G.nManches-1;
   const html=`<h2>${final?'Fin du film':'Fin de la manche '+(G.manche+1)}</h2>
-    ${G.sceneWin?`<p>Scène culte « ${G.sceneWin.sc.name} » : ${starInl(G.sceneWin.sc.pts)} pour ${esc(nm(G.sceneWin.p))}. Tout le monde compte sa collection.</p>`:''}
-    <table><tr><th>Joueur</th><th>Cartes</th><th>Objets spéciaux</th><th>Scène</th><th>Manche</th><th>Total</th></tr>
+    ${CZ?(G.sceneWin?`<p>Scène culte « ${G.sceneWin.sc.name} » : seul ${esc(nm(G.sceneWin.p))} marque sa collection, plus ${starInl(CZ_BONUS)}. Les autres ne gardent que leurs cartes négatives.</p>`:G.sunk!=null?`<p>Naufrage de ${esc(nm(G.sunk))} : il ne garde que ses cartes négatives.</p>`:'<p>Pas de Scène : chacun marque sa collection.</p>'):G.sceneWin?`<p>Scène culte « ${G.sceneWin.sc.name} » : ${starInl(G.sceneWin.sc.pts)} pour ${esc(nm(G.sceneWin.p))}. Tout le monde compte sa collection.</p>`:''}
+    <table><tr><th>Joueur</th><th>Cartes</th>${CZ?'':'<th>Objets spéciaux</th>'}<th>Scène</th><th>Manche</th><th>Total</th></tr>
     ${rows.map(r=>`<tr class="${r.p.total===best?'best':''}"><td>${r.p.name}</td>
-      <td class="n">${r.s.cards}</td><td class="n">${r.s.bonus}${namedDetail(r.p.piles).length?`<div class="nd">${namedDetail(r.p.piles).map(d=>`${d.n} +${d.v}`).join('<br>')}</div>`:''}</td><td class="n">${r.s.scene||''}</td>
+      <td class="n">${r.s.cards}</td>${CZ?'':`<td class="n">${r.s.bonus}${namedDetail(r.p.piles).length?`<div class="nd">${namedDetail(r.p.piles).map(d=>`${d.n} +${d.v}`).join('<br>')}</div>`:''}</td>`}<td class="n">${r.s.scene||''}</td>
       <td class="n">${r.s.total>0?'+':''}${r.s.total}</td><td class="n">${r.p.total}</td></tr>`).join('')}</table>
     ${final?finalText(best):'<p>Nouvelle distribution, nouveau scénario troué.</p>'}`;
   log(final?'— FIN DU FILM —':`Fin de manche ${G.manche+1}.`,'sys');
@@ -1617,6 +1783,15 @@ function render(){
 }
 function renderScenes(){
   const el=$('#scenes');if(!el||!G)return;
+  if(CZ){
+    const deck=window.__DECK0||(window.__DECK0=makeDeck());
+    el.innerHTML=SCENES.map(sc=>{
+      const owner=G.players.find(q=>q.piles.some(sc.reqs[0].f));const gone=!owner&&(G.discard||[]).some(sc.reqs[0].f);
+      const s=owner?sceneState(owner.piles,sc):null;const d=deck.find(sc.reqs[0].f);const C=COLORS[d.color];
+      return `<div class="scene${s&&s.need-s.have===1?' hot':''}"${gone?' style="opacity:.4"':''}><span class="sright"><span class="pr">${owner?esc(owner.i===ME?'Toi':owner.name)+' '+s.have+'/'+s.need:gone?'défaussé':'libre'}</span></span><span class="rq uniq" style="--rc:${C.bg2};--rt:${d.color==='J'?'#3a2400':'#fff'}"><b class="rqn">${d.value}</b> ${d.short}</span><div class="req"><span class="rq">+ ${sc.reqs.slice(1).map(r=>r.l).join(' + ')}</span></div></div>`;
+    }).join('')+`<div class="sreserve">Personnage + ce qu'il réclame = Scène culte.<br>${CZR.sink} Catamarans = naufrage.</div>`;
+    return;
+  }
   const mine=G.secret&&G.secret[ME];
   el.innerHTML=(mine?G.active.concat([mine]):G.active).map(sc=>{
     const s=sceneState(P(ME).piles,sc);
@@ -1669,6 +1844,28 @@ function showCards(tab='all'){
   $('#mbox').scrollTop=0;
 }
 function rulesHTML(){
+  if(CZ) return `<div class="rules"><h2>Coupez ! — les règles</h2>
+  <p>Version épurée de Fantofesse : pas de pouvoirs, pas de tuiles. Tout tient en trois idées.</p>
+  <h3>Le paquet</h3><ul>
+  <li>4 couleurs de 13 cartes. Tableaux (2-3) +3 · Statuettes (6-7) +2 · Voitures (9-10) −1 · Catamarans (11-12) −2 · Totem magique (13) −3. Le 4 de chaque couleur est un objet célèbre : il compte comme une carte normale de sa famille.</li>
+  <li>Les 8 Personnages (5 et 8) valent 0 PV et n'ont aucun pouvoir : chacun <b>réclame</b> des objets, écrits sur sa carte.</li>
+  <li>Les 1 : Hôtel La Babounia +3 PV · Camion ! −3 PV · Transition (tout le pli est défaussé) · Mauvais doublage (rôles inversés).</li></ul>
+  <h3>1. Le premier rôle et le figurant</h3><ul>
+  <li>On fournit la couleur demandée ; sinon on joue ce qu'on veut. La plus forte carte de la couleur demandée a le <b>premier rôle</b>. Pas d'atout.</li>
+  <li>Parmi les autres joueurs, celui qui a joué le <b>plus petit numéro</b> est le <b>figurant</b> (égalité : le premier à l'avoir joué).</li>
+  <li>Le premier rôle prend <b>1 carte du pli</b> pour sa collection, puis <b>donne 1 carte du pli</b> au figurant. Le reste est défaussé. Le premier rôle entame le pli suivant.</li>
+  <li>À 5 joueurs seulement : le figurant refile ensuite 1 des cartes restantes au premier rôle.</li></ul>
+  <h3>2. Les Personnages sont les Scènes</h3><ul>
+  <li>Dès que ta collection contient un Personnage <b>et</b> ce qu'il réclame, c'est une <b>Scène culte</b> : « Coupez ! », la manche s'arrête.</li>
+  <li>Tu es <b>le seul à marquer ta collection</b>, plus ${CZ_BONUS} PV. Les autres ne gardent que leurs cartes négatives.</li>
+  <li>${SCENES.map(sc=>`<b>${sc.reqs[0].l}</b> : ${sc.reqs.slice(1).map(r=>r.l).join(' + ')}`).join(' · ')}.</li></ul>
+  <h3>3. Le naufrage</h3><ul>
+  <li>Au ${CZR.sink}<sup>e</sup> Catamaran dans ta collection, tu coules : la manche s'arrête, tu ne gardes que tes cartes négatives et les autres marquent toute leur collection.</li></ul>
+  <h3>Le reste</h3><ul>
+  <li>12 cartes chacun à 3 ou 4 joueurs, 10 à 5 joueurs ; les cartes restantes sont écartées, face cachée. Chacun passe 3 cartes à son voisin avant de jouer.</li>
+  <li>Sans Scène ni naufrage, la manche va au bout et chacun marque sa collection.</li>
+  <li>On joue autant de manches qu'il y a de joueurs. Le plus haut total gagne.</li></ul>
+  <div class="btns"><button class="pink" id="closeR">Fermer</button></div>`;
 
   return `<div class="rules"><h2>Les règles</h2>
   <p>Jeu de plis et de collection, à obligation de fournir. Les cartes que tu remportes sont posées <b>face visible devant toi</b> : c'est ta collection.</p>
@@ -1700,7 +1897,7 @@ function rulesHTML(){
 /* =========================================================
    EN LIGNE (PeerJS, hôte autoritaire)
    ========================================================= */
-const NET_PREFIX='fantofesse-v1-';
+const NET_PREFIX=CZ?'fantofesse-cz1-':'fantofesse-v1-';
 function makeCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[rand(a.length)];return s;}
 function useBC(){return /[?&]net=bc/.test(location.search);}
 /* Transport : PeerJS (prod) ou BroadcastChannel (tests locaux) */
@@ -2127,6 +2324,15 @@ function goHome(){if(NET){netLeave();return;}if(G)G.run=-1;G=null;CUR=-2;closeMo
 document.querySelectorAll('#optN button').forEach(b=>b.onclick=()=>{optN=+b.dataset.n;document.querySelectorAll('#optN button').forEach(x=>x.classList.toggle('on',x===b));});
 
 $('#start').onclick=()=>startGame(optN);
+$('#czT').onclick=()=>{location.href=CZ?'index.html':'coupez.html';};
+if(CZ){
+  document.title='Fantofesse ! — version « Coupez ! »';
+  $('#czT').textContent='← Version classique';
+  $('#tutoT').style.display='none';$('#pnpT').style.display='none';
+  const st=document.querySelector('#title .sticker');if(st)st.innerHTML='Version<br>« Coupez ! »<br>épurée';
+  const sub=document.querySelector('#title .sub');if(sub)sub.textContent='version « Coupez ! » : trois règles, zéro pouvoir';
+  const p=document.querySelector('#title .cover p');if(p)p.innerHTML="Le <b>premier rôle</b> prend une carte du pli et en donne une au <b>figurant</b>. Chaque Personnage réclame des objets : réunis-les dans ta collection pour crier <b style=\"color:var(--gold2)\">« Coupez ! »</b> et être le seul à marquer. Mais au "+CZR.sink+"<sup>e</sup> Catamaran, c'est le naufrage.";
+}
 $('#tutoT').onclick=()=>showTuto(0);$('#pnpT').onclick=()=>window.open('Fantofesse-print-and-play.pdf','_blank');$('#onlineT').onclick=onlineMenu;if(/[?&]salle=/.test(location.search))setTimeout(onlineMenu,300);$('#rulesT').onclick=showRules;$('#rulesG').onclick=showRules;$('#cardsT').onclick=()=>showCards();$('#cardsG').onclick=()=>showCards();
 $('#quit').onclick=async()=>{const r=await ask('Quitter le tournage ?','La partie en cours sera perdue.',[{label:'Quitter',value:1},{label:'Continuer',value:0,cls:'pink'}]);if(r)goHome();};
 $('#hand').addEventListener('click',e=>{const el=e.target.closest('.card');if(el&&G)onHandClick(el.dataset.id);});
